@@ -114,7 +114,10 @@ export function SiteHeader() {
 
   const navLink = ({ isActive }: { isActive: boolean }) => cn('whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-muted', isActive && 'text-teal-600 dark:text-teal-400');
 
+  // On phones only the slim top bar stays pinned; the learning-paths bar scrolls away with the
+  // page so lessons keep most of the screen. From md up the whole header stays pinned.
   return (
+    <>
     <header className="sticky top-0 z-40">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-card focus:px-3 focus:py-2">Skip to content</a>
       <div className="relative border-b border-border bg-card">
@@ -166,8 +169,10 @@ export function SiteHeader() {
           </nav>
         )}
       </div>
-      <CategoryBar />
+      <div className="hidden md:block"><CategoryBar /></div>
       <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
     </header>
+    <div className="relative z-30 md:hidden"><CategoryBar /></div>
+    </>
   );
 }
