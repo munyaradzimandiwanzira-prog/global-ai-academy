@@ -1,13 +1,14 @@
 // End-to-end check of signed certificates against the local mock server (scripts/dev-mock.sh)
 // started with CERT_SIGNING_JWK / CERT_SIGNING_KID in .dev.vars.
 // Usage: npm run build && bash scripts/dev-mock.sh   then   node tests/e2e-certificates.mjs
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:8787';
 const TRACK = 'ai-fundamentals'; // an AI track, so the certificate should expire after two years
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ', m); } else { fail++; console.log('  FAIL', m); } };
-const sql = (q) => execSync(`npx wrangler d1 execute global_ai_academy --local --persist-to .wrangler/state --json --command "${q.replace(/"/g, '\\"')}"`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+// Arguments go straight to the process (no shell), so SQL text can't be read as shell syntax.
+const sql = (q) => execFileSync('npx', ['wrangler', 'd1', 'execute', 'global_ai_academy', '--local', '--persist-to', '.wrangler/state', '--json', '--command', q], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 const rows = (q) => JSON.parse(sql(q))[0].results;
 
 function client() {
