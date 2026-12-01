@@ -379,3 +379,7 @@ export const trafficSchema = z.object({
   r: z.string().max(500).optional().default(''),
   v: z.string().regex(/^[a-z0-9]{8,40}$/i),
 });
+
+export const certificateRevokeSchema = z.object({ reason: z.string().trim().min(3).max(300) });
+/** A signed credential pasted or uploaded for checking (a VC-JWT is a few KB). */
+export const credentialVerifySchema = z.object({ credential: z.string().trim().min(20).max(20000) });

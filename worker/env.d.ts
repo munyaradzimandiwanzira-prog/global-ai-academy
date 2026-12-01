@@ -35,4 +35,10 @@ interface Env {
   /** 32 random bytes, base64. Encrypts two-step-login secrets at rest. */
   MFA_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
+  /** Private Ed25519 JWK (JSON) that signs certificates. Set with `npm run cert:keygen`; never commit it. */
+  CERT_SIGNING_JWK?: string;
+  /** Key id published in the JWKS and in every certificate's header. */
+  CERT_SIGNING_KID?: string;
+  /** JSON array of retired PUBLIC JWKs, kept so certificates signed before a key rotation still verify. */
+  CERT_RETIRED_JWKS?: string;
 }

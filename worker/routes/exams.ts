@@ -1,13 +1,58 @@
 import quizBank from 'virtual:quiz-bank';
 import { createRouter, body, requirePermission } from '../app';
-import { examSubmitSchema } from '@shared/schemas';
+import { examSubmitSchema, credentialVerifySchema } from '@shared/schemas';
 import { EXAM, XP } from '@shared/config';
-import type { Certificate } from '@shared/api-types';
+import type { Certificate, CertificateStatus } from '@shared/api-types';
 import { badRequest, notFound, tooMany, conflict } from '../lib/errors';
 import { getTrack } from '../lib/catalog';
 import { newId, randomCode } from '../lib/crypto';
 import { audit, nowIso, parseJson } from '../lib/db';
 import { awardXp } from '../lib/xp';
+import { appBase } from '../lib/urls';
+import { buildCredential, checkCredential, codeFromCredential, signCredential, signingKey, validUntilFor } from '../lib/credentials';
+import type { Ctx } from '../app';
+
+interface CertRow {
+  id: string; user_id: string; track_id: string; name: string; score: number; issued_at: string;
+  level: 'badge' | 'certificate' | 'diploma'; credential_jwt: string | null; kid: string | null;
+  valid_until: string | null; status: 'active' | 'revoked'; revoke_reason: string | null;
+}
+
+/** Sign (or re-sign) a certificate row. Without a configured key the certificate stays a genuine unsigned record. */
+async function signRow(c: Ctx, row: CertRow): Promise<void> {
+  const key = signingKey(c.env);
+  if (!key) {
+    console.warn('[certificates] CERT_SIGNING_JWK is not set; issuing an unsigned certificate', row.id);
+    return;
+  }
+  const track = getTrack(row.track_id);
+  const validUntil = validUntilFor(track?.category, row.issued_at);
+  const credential = buildCredential({
+    base: appBase(c.req.url, c.env.APP_URL), code: row.id, name: row.name, trackId: row.track_id,
+    trackTitle: track?.title ?? row.track_id, level: row.level, score: row.score, issuedAt: row.issued_at, validUntil,
+  });
+  const jwt = await signCredential(credential, key);
+  await c.env.DB.prepare('UPDATE certificates SET credential_jwt = ?, kid = ?, valid_until = ? WHERE id = ?').bind(jwt, key.kid, validUntil, row.id).run();
+  row.credential_jwt = jwt; row.kid = key.kid; row.valid_until = validUntil;
+}
+
+/** What the verify page shows: the database record decides revocation, the signature decides authenticity. */
+async function statusOf(c: Ctx, row: CertRow): Promise<CertificateStatus> {
+  if (row.status === 'revoked') return 'revoked';
+  if (!row.credential_jwt) return 'unsigned';
+  const base = appBase(c.req.url, c.env.APP_URL);
+  const check = await checkCredential(row.credential_jwt, c.env, base);
+  if (!check.ok || codeFromCredential(check.credential, base) !== row.id) return 'invalid';
+  return check.expired ? 'expired' : 'valid';
+}
+
+function toCertificate(row: CertRow, status?: CertificateStatus): Certificate {
+  return {
+    id: row.id, trackId: row.track_id, trackTitle: getTrack(row.track_id)?.title ?? row.track_id, name: row.name,
+    score: row.score, issuedAt: row.issued_at, level: row.level, validUntil: row.valid_until, signed: !!row.credential_jwt,
+    status, revokedReason: row.status === 'revoked' ? row.revoke_reason : null,
+  };
+}
 
 const exams = createRouter();
 const MIN_COMPLETION = 0.6;
@@ -112,9 +157,12 @@ exams.post('/:trackId/submit', async (c) => {
       `INSERT INTO certificates (id, user_id, track_id, name, score) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT(user_id, track_id) DO UPDATE SET score = MAX(certificates.score, excluded.score)`,
     ).bind(certId, user.id, track.id, user.name, score).run();
+    const row = await c.env.DB.prepare('SELECT * FROM certificates WHERE id = ?').bind(certId).first<CertRow>();
+    // Re-sign whenever the kept score changes (or the certificate was never signed), so the credential matches the record.
+    if (row && row.status === 'active' && (!row.credential_jwt || !existing || row.score === score)) await signRow(c, row);
     await awardXp(c.env.DB, user.id, 'exam', track.id, XP.exam);
-    await audit(c.env.DB, user.id, 'certificate.issue', certId, { trackId: track.id, score });
-    certificate = { id: certId, trackId: track.id, trackTitle: track.title, name: user.name, score, issuedAt: nowIso() };
+    await audit(c.env.DB, user.id, 'certificate.issue', certId, { trackId: track.id, score, signed: !!row?.credential_jwt });
+    certificate = row ? toCertificate(row) : { id: certId, trackId: track.id, trackTitle: track.title, name: user.name, score, issuedAt: nowIso() };
   }
   return c.json({ score, passed, correct, total: ids.length, review, certificate });
 });
@@ -122,18 +170,50 @@ exams.post('/:trackId/submit', async (c) => {
 exams.get('/certificates/mine', async (c) => {
   const user = c.get('user');
   if (!user) return c.json({ certificates: [] });
-  const rows = await c.env.DB.prepare('SELECT * FROM certificates WHERE user_id = ? ORDER BY issued_at DESC').bind(user.id).all<{ id: string; track_id: string; name: string; score: number; issued_at: string }>();
+  const rows = await c.env.DB.prepare('SELECT * FROM certificates WHERE user_id = ? ORDER BY issued_at DESC').bind(user.id).all<CertRow>();
+  const now = nowIso();
   return c.json({
-    certificates: rows.results.map<Certificate>((r) => ({ id: r.id, trackId: r.track_id, trackTitle: getTrack(r.track_id)?.title ?? r.track_id, name: r.name, score: r.score, issuedAt: r.issued_at })),
+    certificates: rows.results.map<Certificate>((r) =>
+      toCertificate(r, r.status === 'revoked' ? 'revoked' : !r.credential_jwt ? 'unsigned' : r.valid_until && r.valid_until < now ? 'expired' : 'valid')),
   });
+});
+
+/** The learner's own signed credential, as a file they can keep or hand to an employer or wallet. */
+exams.get('/certificates/:id/credential', async (c) => {
+  const user = c.get('user');
+  if (!user) throw notFound('No certificate matches that code.');
+  const row = await c.env.DB.prepare('SELECT * FROM certificates WHERE id = ? AND user_id = ?').bind(c.req.param('id').toUpperCase().slice(0, 20), user.id).first<CertRow>();
+  if (!row?.credential_jwt) throw notFound('This certificate has no signed credential yet.');
+  return new Response(row.credential_jwt, {
+    headers: {
+      'content-type': 'application/vc+jwt',
+      'content-disposition': `attachment; filename="certificate-${row.id}.jwt"`,
+      'cache-control': 'no-store',
+    },
+  });
+});
+
+/** Check a credential someone was sent as a file or pasted text, without needing its code. */
+exams.post('/certificates/verify', async (c) => {
+  const input = await body(c, credentialVerifySchema);
+  const base = appBase(c.req.url, c.env.APP_URL);
+  const check = await checkCredential(input.credential, c.env, base);
+  if (!check.ok) return c.json({ status: 'invalid' satisfies CertificateStatus, reason: check.reason });
+  const code = codeFromCredential(check.credential, base);
+  const row = code ? await c.env.DB.prepare('SELECT * FROM certificates WHERE id = ?').bind(code).first<CertRow>() : null;
+  // A correctly signed file whose record is gone or revoked must not pass as valid.
+  if (!row) return c.json({ status: 'invalid' satisfies CertificateStatus, reason: 'This academy has no record of that certificate.' });
+  if (row.status === 'revoked') return c.json({ status: 'revoked' satisfies CertificateStatus, certificate: toCertificate(row, 'revoked') });
+  const status: CertificateStatus = check.expired ? 'expired' : 'valid';
+  return c.json({ status, certificate: toCertificate(row, status) });
 });
 
 /** Public verification — anyone with the code (or QR) can confirm a certificate. */
 exams.get('/certificates/verify/:id', async (c) => {
   const id = c.req.param('id').toUpperCase().slice(0, 20);
-  const r = await c.env.DB.prepare('SELECT id, track_id, name, score, issued_at FROM certificates WHERE id = ?').bind(id).first<{ id: string; track_id: string; name: string; score: number; issued_at: string }>();
-  if (!r) throw notFound('No certificate matches that code.');
-  return c.json({ certificate: { id: r.id, trackId: r.track_id, trackTitle: getTrack(r.track_id)?.title ?? r.track_id, name: r.name, score: r.score, issuedAt: r.issued_at } });
+  const row = await c.env.DB.prepare('SELECT * FROM certificates WHERE id = ?').bind(id).first<CertRow>();
+  if (!row) throw notFound('No certificate matches that code.');
+  return c.json({ certificate: toCertificate(row, await statusOf(c, row)) });
 });
 
 export default exams;
