@@ -15,10 +15,11 @@
   "workers_dev": false,
   "preview_urls": false,
   "assets": {
-    // SPA routing: unknown paths serve index.html; /api/*, the preview sandbox and /videos/* (byte ranges) always hit the worker.
+    // SPA routing: unknown paths serve index.html. These always hit the worker: /api/*, the preview sandbox,
+    // /videos/* (byte ranges), and the certificate public keys and issuer profile.
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/sandbox/*", "/videos/*"]
+    "run_worker_first": ["/api/*", "/sandbox/*", "/videos/*", "/.well-known/jwks.json", "/issuers/*"]
   },
   "d1_databases": [
     {

@@ -59,6 +59,9 @@ export interface Goal {
   current?: number;
 }
 
+/** valid = signature checks out; unsigned = genuine record from before signing began. */
+export type CertificateStatus = 'valid' | 'unsigned' | 'expired' | 'revoked' | 'invalid';
+
 export interface Certificate {
   id: string;
   trackId: string;
@@ -66,6 +69,12 @@ export interface Certificate {
   name: string;
   score: number;
   issuedAt: string;
+  level?: 'badge' | 'certificate' | 'diploma';
+  validUntil?: string | null;
+  /** Whether a signed credential exists for this certificate. */
+  signed?: boolean;
+  status?: CertificateStatus;
+  revokedReason?: string | null;
 }
 
 export interface Classroom {

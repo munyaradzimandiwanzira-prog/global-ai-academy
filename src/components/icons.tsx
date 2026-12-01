@@ -283,6 +283,7 @@ export const Play = icon(ICONS.Play);
 export const PlayCircle = icon(ICONS.PlayCircle);
 export const Plus = icon(ICONS.Plus);
 export const Printer = icon(ICONS.Printer);
+export const Download = icon(ICONS.Download);
 export const RefreshCw = icon(ICONS.RefreshCw);
 export const Repeat = icon(ICONS.Repeat);
 export const Rocket = icon(ICONS.Rocket);

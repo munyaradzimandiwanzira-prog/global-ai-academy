@@ -177,3 +177,18 @@ export const PROJECT_LIMITS: Record<PlanId, number> = { free: 3, plus: 100, acad
 export const TRIAL = { plan: 'plus' as const, days: 7 };
 
 export const EXAM = { questionCount: 15, passPercent: 70, cooldownHours: 12 } as const;
+
+/**
+ * Who signs certificates. The issuer name is signed into every credential, so changing it later
+ * means re-issuing; the platform name is what learners see around it.
+ */
+export const ISSUER = {
+  name: 'Global Artificial Intelligence Academy',
+  platform: 'Skuru Learning',
+  /** Path of the public issuer profile; the full URL is APP_URL + this. */
+  path: '/issuers/gaia',
+  city: 'Harare, Zimbabwe',
+} as const;
+
+/** Certificates in fast-moving tracks expire so a credential says something current. */
+export const CERTIFICATE = { expiringCategories: ['ai', 'agentic'] as readonly string[], validYears: 2 } as const;

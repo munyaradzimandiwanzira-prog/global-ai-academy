@@ -1,4 +1,7 @@
 import { Hono } from 'hono';
+import { ISSUER } from '@shared/config';
+import { appBase } from './lib/urls';
+import { issuerProfile, publicJwks } from './lib/credentials';
 import { secureHeaders } from 'hono/secure-headers';
 import { bodyLimit } from 'hono/body-limit';
 import type { AppEnv } from './app';
@@ -73,6 +76,19 @@ app.route('/api/t', traffic);
 app.route('/api', pub);
 
 app.get('/sandbox/preview', () => sandboxResponse());
+
+// Public keys that verify certificates, and the issuing organisation's profile. Anyone holding a
+// certificate file can check it against these without contacting the academy.
+app.get('/.well-known/jwks.json', (c) => {
+  c.header('cache-control', 'public, max-age=3600');
+  c.header('access-control-allow-origin', '*');
+  return c.json(publicJwks(c.env));
+});
+app.get(ISSUER.path, (c) => {
+  c.header('cache-control', 'public, max-age=3600');
+  c.header('access-control-allow-origin', '*');
+  return c.json(issuerProfile(appBase(c.req.url, c.env.APP_URL)));
+});
 
 // Media needs byte ranges for seeking and for Safari on iOS; the assets layer only sends whole files.
 // Files under /videos/ are versioned by name (tour-v2.mp4), so they can be cached for a year.

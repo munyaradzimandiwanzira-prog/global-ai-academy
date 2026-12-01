@@ -1,5 +1,5 @@
 import { createRouter, body, requirePermission } from '../app';
-import { adminUserUpdateSchema, announcementSchema, promoCreateSchema, scholarshipSchema } from '@shared/schemas';
+import { adminUserUpdateSchema, announcementSchema, certificateRevokeSchema, promoCreateSchema, scholarshipSchema } from '@shared/schemas';
 import type { Scholarship, WaitlistEntry } from '@shared/api-types';
 import { toPromoDto, type PromoRow } from '../lib/pricing';
 import { audit, nowIso, toPublicUser, type UserRow } from '../lib/db';
@@ -91,6 +91,25 @@ admin.post('/users/:id/reset-mfa', async (c) => {
   await c.env.DB.prepare('DELETE FROM mfa_recovery_codes WHERE user_id = ?').bind(c.req.param('id')).run();
   await destroyAllSessions(c.env.DB, c.req.param('id'));
   await audit(c.env.DB, actor.id, 'admin.mfa_reset', c.req.param('id'));
+  return c.json({ ok: true });
+});
+
+/**
+ * Revoke a certificate (for example, when cheating is proved). The record is kept and marked
+ * revoked, never deleted, so the verify page can say why it no longer counts.
+ */
+admin.post('/certificates/:code/revoke', async (c) => {
+  const actor = requirePermission(c, 'users.manage');
+  const input = await body(c, certificateRevokeSchema);
+  const code = c.req.param('code').toUpperCase().slice(0, 20);
+  const res = await c.env.DB.prepare("UPDATE certificates SET status = 'revoked', revoked_at = ?, revoke_reason = ? WHERE id = ? AND status != 'revoked'")
+    .bind(nowIso(), input.reason, code).run();
+  if (!res.meta.changes) {
+    const exists = await c.env.DB.prepare('SELECT status FROM certificates WHERE id = ?').bind(code).first<{ status: string }>();
+    if (!exists) throw notFound('No certificate matches that code.');
+    throw conflict('That certificate is already revoked.');
+  }
+  await audit(c.env.DB, actor.id, 'certificate.revoke', code, { reason: input.reason });
   return c.json({ ok: true });
 });
 

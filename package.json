@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Global AI Academy — hands-on AI & software engineering school for Zimbabwean learners.",
+  "description": "Global AI Academy \u2014 hands-on AI & software engineering school for Zimbabwean learners.",
   "scripts": {
     "dev": "vite",
     "build": "tsx scripts/list-urls.ts --sitemap public/sitemap.xml && tsc -b && vite build",
@@ -14,7 +14,8 @@
     "db:migrate:local": "wrangler d1 migrations apply global_ai_academy --local",
     "db:migrate:remote": "wrangler d1 migrations apply global_ai_academy --remote",
     "cf-typegen": "wrangler types --env-interface Env worker/env.d.ts",
-    "icons": "python3 scripts/build-icons.py"
+    "icons": "python3 scripts/build-icons.py",
+    "cert:keygen": "node scripts/cert-keygen.mjs"
   },
   "dependencies": {
     "@codemirror/lang-cpp": "6.0.3",
@@ -44,6 +45,7 @@
     "clsx": "2.1.1",
     "framer-motion": "12.43.0",
     "hono": "4.13.14",
+    "jose": "6.2.19",
     "lz-string": "1.5.0",
     "qrcode-generator": "2.0.4",
     "react": "18.3.1",
