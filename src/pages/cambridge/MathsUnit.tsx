@@ -83,7 +83,7 @@ export default function MathsUnit() {
                 <section className="rounded-md bg-card p-6 text-center sm:p-10">
                   <Lock className="mx-auto text-[40px]" />
                   <h2 className="mt-2 font-display text-2xl font-bold">This unit is part of Plus</h2>
-                  <p className="mx-auto mt-2 max-w-md">{errorMessage(q.error)}</p>
+                  <p className="mx-auto mt-2 max-w-md">{errorMessage(q.error).replace(/^This unit is part of Plus\.\s*/, '')}</p>
                   <div className="mt-4 flex flex-wrap justify-center gap-2">
                     {m.user ? <Link to="/pricing" className={buttonClass({ size: 'lg' })}>See Plus and the free trial</Link> : <Link to="/signup?next=/cambridge/maths" className={buttonClass({ size: 'lg' })}>Make a free account</Link>}
                     <Link to="/cambridge/maths" className={buttonClass({ variant: 'outlined', size: 'lg' })}>Back to the free units</Link>

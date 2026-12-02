@@ -1,11 +1,12 @@
 import { createRouter, body, requireUser } from '../app';
 import { appBase } from '../lib/urls';
 import { checkoutSchema, promoQuoteSchema } from '@shared/schemas';
-import { PLANS, type PlanId } from '@shared/config';
+import { PLANS, PLAN_RANK, type PlanId } from '@shared/config';
 import { quote } from '../lib/pricing';
-import { audit, nowIso } from '../lib/db';
+import { audit, effectivePlan, nowIso } from '../lib/db';
+import { planAfterPayment } from '../lib/plan-change';
 import { newId, randomCode } from '../lib/crypto';
-import { badRequest, notFound, unavailable } from '../lib/errors';
+import { badRequest, conflict, notFound, unavailable } from '../lib/errors';
 import { initiatePayment, parseFormEncoded, pollPayment, verifyPaynowHash, PAID_STATUSES, FAILED_STATUSES } from '../lib/paynow';
 import { hit } from '../lib/ratelimit';
 import { creditCommission, notify } from '../lib/teaching';
@@ -24,10 +25,10 @@ export async function settle(db: D1Database, p: PaymentRow, providerRef: string 
   const res = await db.prepare("UPDATE payments SET status = 'paid', provider_ref = ?, updated_at = ? WHERE id = ? AND status != 'paid'").bind(providerRef, nowIso(), p.id).run();
   if (!res.meta.changes) return;
   const user = await db.prepare('SELECT plan, plan_expires_at FROM users WHERE id = ?').bind(p.user_id).first<{ plan: PlanId; plan_expires_at: string | null }>();
-  const base = user?.plan === p.plan && user.plan_expires_at && user.plan_expires_at > nowIso() ? Date.parse(user.plan_expires_at) : Date.now();
   const days = p.period === 'yearly' ? 365 : 31;
+  const { plan, expiresAt } = planAfterPayment(user, p.plan, days);
   await db.prepare('UPDATE users SET plan = ?, plan_expires_at = ?, updated_at = ? WHERE id = ?')
-    .bind(p.plan, new Date(base + days * 86400_000).toISOString(), nowIso(), p.user_id)
+    .bind(plan, expiresAt, nowIso(), p.user_id)
     .run();
   if (p.promo_code) await db.prepare('UPDATE promo_codes SET used = used + 1 WHERE code = ?').bind(p.promo_code).run();
   // The learner's teachers share the commission (10% by default; admins can change the rate).
@@ -52,6 +53,11 @@ payments.post('/quote', async (c) => {
 payments.post('/checkout', async (c) => {
   const user = requireUser(c);
   const input = await body(c, checkoutSchema);
+  // Buying a lower plan while a higher one is active would replace it: stop that before taking money.
+  const current = effectivePlan(user);
+  if (PLAN_RANK[current] > PLAN_RANK[input.plan]) {
+    throw conflict(`You already have ${PLANS[current].name}${user.plan_expires_at ? ` until ${user.plan_expires_at.slice(0, 10)}` : ''}, which includes everything in ${PLANS[input.plan].name}.`);
+  }
   await hit(c.env.DB, `checkout:${user.id}`, 10, 3600, 'Too many payment attempts. Try again in an hour.');
   const priced = await quote(c.env.DB, input.plan, input.period, input.promoCode);
   const plan = PLANS[input.plan];
@@ -126,8 +132,11 @@ payments.get('/status/:reference', async (c) => {
       return c.json({ status: 'paid', plan: p.plan });
     }
     if (FAILED_STATUSES.has(status)) {
-      await c.env.DB.prepare("UPDATE payments SET status = 'failed', updated_at = ? WHERE id = ?").bind(nowIso(), p.id).run();
-      return c.json({ status: 'failed', plan: p.plan });
+      // Only a still-pending payment may fail: Paynow's callback can settle it between our read and this write.
+      const res = await c.env.DB.prepare("UPDATE payments SET status = 'failed', updated_at = ? WHERE id = ? AND status = 'pending'").bind(nowIso(), p.id).run();
+      if (res.meta.changes) return c.json({ status: 'failed', plan: p.plan });
+      const now = await c.env.DB.prepare('SELECT status FROM payments WHERE id = ?').bind(p.id).first<{ status: string }>();
+      return c.json({ status: now?.status ?? 'failed', plan: p.plan });
     }
   }
   return c.json({ status: p.status, plan: p.plan });

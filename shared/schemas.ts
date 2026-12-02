@@ -39,8 +39,10 @@ export const deleteAccountSchema = z.object({
   code: z.string().trim().max(12).optional(),
   confirm: z.literal('DELETE', { error: 'Type DELETE to confirm' }),
 });
-export const resetSchema = z.object({ token: z.string().min(20).max(200), password });
-export const verifySchema = z.object({ token: z.string().min(20).max(200) });
+/** Email links carry a long token; a cut-off link gets a plain explanation instead of a validator message. */
+const linkToken = z.string().min(20, 'This link is incomplete. Open it again from your email, or ask for a new one.').max(200, 'This link is not valid.');
+export const resetSchema = z.object({ token: linkToken, password });
+export const verifySchema = z.object({ token: linkToken });
 
 export const profileSchema = z.object({
   name: z.string().trim().min(2).max(80),

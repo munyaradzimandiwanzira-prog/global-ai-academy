@@ -45,8 +45,8 @@ account.get('/mfa', async (c) => {
 
 /** Step 1: confirm the password, get a fresh secret to scan. Nothing changes until step 2 succeeds. */
 account.post('/mfa/setup', async (c) => {
-  if (!mfaAvailable(c.env)) throw unavailable('Two-step login is not switched on for this site yet.');
   const user = await freshUser(c);
+  if (!mfaAvailable(c.env)) throw unavailable('Two-step login is not switched on for this site yet.');
   if (user.mfa_enabled_at) throw conflict('Two-step login is already on.');
   const { password } = await body(c, mfaSetupSchema);
   await requirePassword(c, user, password);

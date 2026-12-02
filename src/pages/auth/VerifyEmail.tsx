@@ -15,7 +15,13 @@ export default function VerifyEmail() {
   useEffect(() => {
     if (once.current) return;
     once.current = true;
-    api.post('/api/auth/verify-email', { token: params.get('token') ?? '' })
+    const token = params.get('token');
+    if (!token) {
+      setState('error');
+      setMessage('This page needs the link from your confirmation email. Open the email and tap the button again, or send yourself a new link.');
+      return;
+    }
+    api.post('/api/auth/verify-email', { token })
       .then(() => { setState('ok'); void refresh(); })
       .catch((e) => { setState('error'); setMessage(errorMessage(e)); });
   }, [params, refresh]);
