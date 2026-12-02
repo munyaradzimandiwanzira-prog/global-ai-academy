@@ -76,6 +76,8 @@ r = await learner('POST', '/api/payments/checkout', { plan: 'academy', period: '
 ok(r.s === 200 && r.j.activated, '100% promo activates Academy without payment');
 ok((await learner('GET', '/api/me')).j.user.plan === 'academy', 'learner now on Academy');
 r = await learner('POST', '/api/payments/checkout', { plan: 'plus', period: 'monthly' });
+ok(r.s === 409 && /already have Academy/.test(r.j?.error?.message ?? ''), 'buying Plus while on Academy is refused (no accidental downgrade)');
+r = await learner('POST', '/api/payments/checkout', { plan: 'academy', period: 'monthly' });
 ok(r.s === 503, 'paid checkout reports payments not configured');
 // scholarships
 r = await admin('POST', '/api/admin/scholarships', { email: `dube${id}@example.com`, plan: 'plus', months: 3, label: 'Merit scholarship', reason: 'Top marks' });
