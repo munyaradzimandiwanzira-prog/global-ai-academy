@@ -43,7 +43,9 @@ export const initials = (name: string) =>
 
 /** Only allow same-site relative redirects (prevents open redirects via ?next=). */
 export function safeNext(next: string | null | undefined, fallback = '/'): string {
-  if (!next || !next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return fallback;
+  // Browsers drop tabs and newlines inside URLs, so "/\t/evil.com" becomes "//evil.com": refuse any
+  // control or space character, then the protocol-relative and backslash forms.
+  if (!next || /[\u0000-\u0020\u007f]/.test(next) || !next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return fallback;
   return next;
 }
 
