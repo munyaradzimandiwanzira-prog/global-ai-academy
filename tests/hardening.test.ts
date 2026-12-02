@@ -64,7 +64,10 @@ describe('secretbox (AES-256-GCM at rest)', () => {
     const sealed = await seal(env, enc.encode('x'), 'user-1');
     await expect(unseal(env, sealed, 'user-2')).rejects.toThrow();
     const [v, iv, ct] = sealed.split('.');
-    const flipped = `${v}.${iv}.${ct.slice(0, -2)}${ct.endsWith('A') ? 'B' : 'A'}${ct.slice(-1)}`;
+    // Change the second-to-last character (always significant) to a different one; the old check looked
+    // at the last character, so ~1 run in 64 "tampered" without changing anything.
+    const flipped = `${v}.${iv}.${ct.slice(0, -2)}${ct.at(-2) === 'A' ? 'B' : 'A'}${ct.slice(-1)}`;
+    expect(flipped).not.toBe(sealed);
     await expect(unseal(env, flipped, 'user-1')).rejects.toThrow();
   });
 
