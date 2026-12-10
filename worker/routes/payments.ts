@@ -10,10 +10,22 @@ import { badRequest, conflict, notFound, unavailable } from '../lib/errors';
 import { initiatePayment, parseFormEncoded, pollPayment, verifyPaynowHash, PAID_STATUSES, FAILED_STATUSES } from '../lib/paynow';
 import { hit } from '../lib/ratelimit';
 import { creditCommission, notify } from '../lib/teaching';
+import { stripeOpenTo, stripeTestMode } from '../lib/stripe';
 
 const payments = createRouter();
 
-payments.get('/config', (c) => c.json({ paynow: !!(c.env.PAYNOW_INTEGRATION_ID && c.env.PAYNOW_INTEGRATION_KEY) }));
+/**
+ * Which checkout this visitor gets. The server decides from Cloudflare's country for the request:
+ * Paynow (EcoCash, OneMoney, local cards) in Zimbabwe, Stripe (cards, Apple Pay, Google Pay) elsewhere.
+ * While the Stripe key is a test key, only admins see Stripe.
+ */
+payments.get('/config', (c) => {
+  const country = String((c.req.raw as Request & { cf?: { country?: string } }).cf?.country ?? '').toUpperCase();
+  const open = stripeOpenTo(c.env);
+  const stripe = open === 'everyone' || (open === 'admins' && c.get('user')?.role === 'admin');
+  const paynow = !!(c.env.PAYNOW_INTEGRATION_ID && c.env.PAYNOW_INTEGRATION_KEY);
+  return c.json({ paynow, stripe, stripeTest: stripe && stripeTestMode(c.env), provider: country === 'ZW' || !stripe ? 'paynow' : 'stripe', country: country || null });
+});
 
 export interface PaymentRow {
   id: string; user_id: string; reference: string; plan: PlanId; period: 'monthly' | 'yearly';

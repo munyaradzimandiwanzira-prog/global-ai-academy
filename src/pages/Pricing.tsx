@@ -57,7 +57,10 @@ export default function Pricing() {
   const [quote, setQuote] = useState<Quote | null>(null);
   const [busy, setBusy] = useState(false);
   const [trialBusy, setTrialBusy] = useState(false);
-  const config = useQuery({ queryKey: ['pay-config'], queryFn: () => api.get<{ paynow: boolean }>('/api/payments/config') });
+  const config = useQuery({ queryKey: ['pay-config', user?.id ?? null], queryFn: () => api.get<{ paynow: boolean; stripe: boolean; stripeTest: boolean; provider: 'paynow' | 'stripe' }>('/api/payments/config') });
+  // The server picks Paynow in Zimbabwe and Stripe elsewhere; the learner can switch if both are on.
+  const [cardChoice, setCardChoice] = useState<boolean | null>(null);
+  const useStripe = !!config.data?.stripe && (cardChoice ?? config.data.provider === 'stripe');
 
   useEffect(() => { setQuote(null); }, [checkout, period]);
 
@@ -113,9 +116,24 @@ export default function Pricing() {
     }
   };
 
+  const payByCard = async () => {
+    if (!checkout) return;
+    setBusy(true);
+    try {
+      // One id per click: a retried request reuses the same Stripe Checkout instead of opening a second.
+      const requestId = crypto.randomUUID().replace(/-/g, '');
+      const r = await api.post<{ url: string }>('/api/payments/stripe/checkout', { plan: checkout, period, requestId });
+      window.location.assign(r.url);
+    } catch (err) {
+      toast.error(errorMessage(err));
+      setBusy(false);
+    }
+  };
+
   const list = checkout ? priceFor(PLANS[checkout], period) : 0;
-  const due = quote ? quote.amountCents / 100 : list;
   const free = quote?.amountCents === 0;
+  // Partial promo codes apply to local (Paynow) payments; card checkout through Stripe is full price.
+  const due = quote && (!useStripe || free) ? quote.amountCents / 100 : list;
 
   return (
     <div>
@@ -218,6 +236,14 @@ export default function Pricing() {
 
             {free ? (
               <form onSubmit={pay}><Button type="submit" size="lg" fullWidth loading={busy}>Activate {PLANS[checkout].name}</Button></form>
+            ) : useStripe ? (
+              <form onSubmit={(e) => { e.preventDefault(); void payByCard(); }} className="space-y-3">
+                {quote?.percentOff ? <p className="rounded-xl bg-gold/15 p-3 text-sm">Promo codes apply to EcoCash and OneMoney payments. Card checkout is the full price.</p> : null}
+                <Button type="submit" size="lg" fullWidth loading={busy} startIcon={<CreditCard className="h-5 w-5" aria-hidden="true" />}>Continue to secure checkout</Button>
+                <p className="text-center text-xs text-muted-fg">Card, Apple Pay or Google Pay through Stripe. Renews {period === 'yearly' ? 'every year' : 'every month'} until you cancel; cancel any time in Settings. Sales tax or VAT is added at checkout where your country requires it.</p>
+                {config.data?.stripeTest ? <p className="text-center text-xs font-semibold text-gold-700 dark:text-gold">Test mode: use card 4242 4242 4242 4242. No real money moves.</p> : null}
+                {config.data?.paynow ? <button type="button" className="mx-auto block text-sm font-semibold text-teal-600 underline-offset-4 hover:underline dark:text-teal-400" onClick={() => setCardChoice(false)}>In Zimbabwe? Pay with EcoCash or OneMoney</button> : null}
+              </form>
             ) : config.data?.paynow === false ? (
               <div className="space-y-3 text-[15px]">
                 <p>Online payment is being switched on. To upgrade today, send {usd(due)} by EcoCash or bank transfer and we will activate your plan the same day.</p>
@@ -240,6 +266,7 @@ export default function Pricing() {
                 )}
                 <Button type="submit" size="lg" fullWidth loading={busy}>{method === 'web' ? `Pay ${usd(due)} with Paynow` : `Send ${usd(due)} payment prompt`}</Button>
                 <p className="text-center text-xs text-muted-fg">Payments are processed securely by Paynow Zimbabwe.</p>
+                {config.data?.stripe ? <button type="button" className="mx-auto block text-sm font-semibold text-teal-600 underline-offset-4 hover:underline dark:text-teal-400" onClick={() => setCardChoice(true)}>Paying with a card from outside Zimbabwe?</button> : null}
               </form>
             )}
           </div>

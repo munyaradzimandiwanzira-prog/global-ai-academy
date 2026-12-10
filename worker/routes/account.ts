@@ -3,6 +3,7 @@ import { deleteAccountSchema, mfaCodeSchema, mfaDisableSchema, mfaSetupSchema } 
 import type { AccountSession, MfaStatus } from '@shared/api-types';
 import { audit, nowIso, toPublicUser, type UserRow } from '../lib/db';
 import { verifyPassword, sha256Hex } from '../lib/crypto';
+import { stripeClient } from '../lib/stripe';
 import { destroyAllSessions, destroySession } from '../lib/session';
 import { badRequest, conflict, forbidden, notFound, unavailable } from '../lib/errors';
 import { hit } from '../lib/ratelimit';
@@ -200,6 +201,7 @@ account.get('/export', async (c) => {
     zuva: { profile: zuvaProfile[0] ?? null, memories: zuvaMemories, conversations: zuvaChats },
     teacherWork: { tests: testAttempts, courseLessons: courseProgress, announcements },
     parentContacts: guardians,
+    cardBilling: await by('SELECT plan, period, status, current_period_end, cancel_at_period_end, updated_at FROM stripe_subscriptions WHERE user_id = ?'),
   };
   await audit(c.env.DB, user.id, 'account.exported', user.id);
   return new Response(JSON.stringify(data, null, 2), {
@@ -230,13 +232,25 @@ account.post('/delete', async (c) => {
   const db = c.env.DB;
   const id = user.id;
   const now = nowIso();
+  // Stop card billing first: deleting the Stripe customer cancels its subscriptions at once.
+  // If Stripe can't be reached, the account is not deleted, so nobody is charged for a deleted account.
+  const stripeCustomer = await db.prepare('SELECT customer_id FROM stripe_customers WHERE user_id = ?').bind(id).first<{ customer_id: string }>();
+  if (stripeCustomer) {
+    try {
+      await stripeClient(c.env).customers.del(stripeCustomer.customer_id);
+    } catch (err) {
+      const code = (err as { code?: string }).code;
+      if (code !== 'resource_missing') throw unavailable('We couldn’t cancel your card subscription just now, so your account wasn’t deleted. Please try again in a few minutes.');
+    }
+  }
   const del = (table: string) => db.prepare(`DELETE FROM ${table} WHERE user_id = ?`).bind(id);
   await db.batch([
     ...['sessions', 'email_tokens', 'progress', 'activity', 'xp_events', 'goals', 'projects', 'capstones', 'submissions',
       'certificates', 'exam_attempts', 'classroom_members', 'messages', 'learner_reports', 'teacher_requests', 'waitlist',
       'mfa_recovery_codes', 'mfa_challenges', 'zuva_threads', 'zuva_memories', 'zuva_profiles',
       'esl_learners', 'esl_attempts', 'esl_skills', 'esl_items', 'esl_engagement', 'esl_sessions', 'esl_progress', 'esl_generated',
-      'maths_learners', 'maths_attempts', 'maths_skills', 'maths_items', 'maths_engagement', 'maths_progress'].map(del),
+      'maths_learners', 'maths_attempts', 'maths_skills', 'maths_items', 'maths_engagement', 'maths_progress',
+      'stripe_customers', 'stripe_checkouts', 'stripe_subscriptions'].map(del),
     db.prepare('DELETE FROM esl_teacher_notes WHERE student_id = ?').bind(id),
     db.prepare('DELETE FROM test_attempts WHERE student_id = ?').bind(id),
     db.prepare('DELETE FROM teacher_test_targets WHERE student_id = ?').bind(id),

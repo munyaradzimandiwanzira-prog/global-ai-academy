@@ -183,3 +183,15 @@ See **[DEPLOY.md](DEPLOY.md)**.
 - **Parent progress reports**: from a student's page, preview a report written by Zuva from learning facts only (activity, marks, course progress), add a note, email it or copy a link (`/parents/report/:token`, expires after 60 days).
 - **Choosing learners**: tests, announcements and courses can target chosen learners, not just whole classes (`LearnerPicker`).
 - Tests: `node tests/e2e-courses-messages.mjs` (63 checks).
+
+## Card payments with Stripe (outside Zimbabwe)
+
+Paynow stays the checkout in Zimbabwe (EcoCash, OneMoney, local cards). Everywhere else, learners pay by card, Apple Pay or Google Pay through **Stripe Checkout with Managed Payments** (Stripe/Link is the merchant of record and handles sales tax and VAT). Plans renew automatically; learners change card, switch plan or cancel in Stripe's customer portal (Settings → Plan → Manage billing).
+
+- **Server decides the provider** from Cloudflare's country (`GET /api/payments/config`). While `STRIPE_SECRET_KEY` is a test key, only admins see Stripe, so the live site never sends real customers to the sandbox. `STRIPE_CHECKOUT=off|admins` overrides.
+- **Routes** (`worker/routes/stripe-billing.ts`, `/api/payments/stripe`): `POST /checkout` (redirect URL; a request id makes retries reuse one Checkout Session), `GET /session/:id` (return page; only the buyer can read it), `POST /portal`, `GET /summary`, `POST /webhook`.
+- **Access comes only from Stripe state retrieved fresh** (`worker/lib/stripe.ts`): webhook payloads, duplicates and out-of-order events can't grant or restore access. A higher plan or a later end date the learner already has is never reduced. Each paid invoice is recorded once in `payments` (provider `stripe`, reference = invoice id) and earns teacher commission on the pre-tax amount.
+- **School invoices**: create them in the Stripe Dashboard with metadata `plan` (`plus` or `academy`) and `months`; set the customer's email to the school's account email (or add metadata `user_email`). When the invoice is paid, that account gets the plan.
+- **Account deletion** deletes the Stripe customer first (which cancels its subscriptions).
+- **Setup**: with the Stripe CLI logged in, `bash scripts/stripe-setup.sh` creates the products (tax code `txcd_20060058`), prices (lookup keys `plus_monthly`…), the portal configuration and the webhook endpoint, and pipes the secrets into `wrangler secret put`. Add `--live` for live mode.
+- **Tests**: `tests/stripe.test.ts` (rules and handlers on an in-memory D1) and `node tests/e2e-stripe.mjs` (37 checks against the real worker with signed webhooks; `scripts/dev-mock.sh` starts a Stripe mock on :12111).
