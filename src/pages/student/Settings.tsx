@@ -12,6 +12,7 @@ import { Field, Input, PageHeader, Select, Textarea } from '@/components/ui';
 import { formatDate } from '@/lib/utils';
 import { SecuritySettings } from './SecuritySettings';
 import { ZuvaMemorySettings } from './ZuvaMemorySettings';
+import { ZuvaVoiceSettings } from './ZuvaVoiceSettings';
 
 export default function Settings() {
   const { user, setUser, refresh } = useAuth();
@@ -140,6 +141,7 @@ export default function Settings() {
           <button className="btn-outline">Change password</button>
         </form>
 
+        <ZuvaVoiceSettings />
         <ZuvaMemorySettings />
 
         <SecuritySettings />

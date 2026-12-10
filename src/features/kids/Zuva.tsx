@@ -46,7 +46,7 @@ export function SpeechBubble({ children, readAloud = true }: { children: React.R
   return (
     <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 18 }} className="relative flex items-start gap-3 rounded-3xl border-4 border-ink bg-white px-5 py-3 font-kids text-lg font-medium text-ink">
       <span ref={ref} className="flex-1">{children}</span>
-      {readAloud && typeof window !== 'undefined' && 'speechSynthesis' in window && (
+      {readAloud && (
         <button type="button" onClick={() => speak(ref.current?.textContent ?? '')} className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#D6EBE8] text-ink transition-transform hover:scale-105 active:scale-95" aria-label="Read this to me">
           <Volume2 className="h-5 w-5" />
         </button>

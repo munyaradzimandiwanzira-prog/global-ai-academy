@@ -202,24 +202,6 @@ export async function transcribe(env: Env, audio: Blob, filename: string, prompt
 
 // ── Text to speech and pictures (English course) ─────────────────────────────
 
-/**
- * Spoken audio for a short text. `instructions` steers accent, pace and warmth.
- * Note: OpenAI retires its speech-endpoint models (gpt-4o-mini-tts, tts-1) on 6 January 2027;
- * the model is a setting (ESL_TTS_MODEL) and every clip is cached, so the course keeps working and
- * the browser's own voice takes over for anything new until the voice is moved to a newer model.
- */
-export async function speech(env: Env, opts: { text: string; voice: string; instructions: string }): Promise<ArrayBuffer> {
-  const res = await fetch(`${base(env)}/v1/audio/speech`, {
-    method: 'POST',
-    headers: { authorization: `Bearer ${requireKey(env)}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ model: env.ESL_TTS_MODEL || 'gpt-4o-mini-tts', voice: opts.voice, input: opts.text, instructions: opts.instructions, response_format: 'mp3' }),
-  });
-  if (!res.ok) {
-    console.error('[openai:speech]', res.status, (await res.text()).slice(0, 300));
-    throw unavailable('Zuva’s voice is resting. Your device will read it instead.');
-  }
-  return res.arrayBuffer();
-}
 
 /** One picture-card image. Returns WebP (or PNG if the model does not offer WebP). */
 export async function picture(env: Env, prompt: string): Promise<{ bytes: Uint8Array; mime: string }> {

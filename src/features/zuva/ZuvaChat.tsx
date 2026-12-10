@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import type { ZuvaAction, ZuvaCard, ZuvaMode } from '@shared/zuva';
@@ -62,7 +62,8 @@ function AssistantText({ text, animate, kids }: { text: string; animate: boolean
 }
 
 export function ZuvaChat({ mode, skin, greeting, starters, getContext, threadKey, signedIn, inject, ask, autoSpeak, voice, onTool, onUserMessage, compact }: ZuvaChatProps) {
-  const talk = voice ?? ((t: string) => speak(t));
+  // Kids hear a slightly slower, warmer pace; older learners and teachers hear a normal one.
+  const talk = useMemo(() => voice ?? ((t: string) => speak(t, skin === 'kids' ? 'primary' : 'secondary')), [voice, skin]);
   const kids = skin === 'kids';
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [input, setInput] = useState('');
@@ -143,7 +144,7 @@ export function ZuvaChat({ mode, skin, greeting, starters, getContext, threadKey
                     <span className="inline-flex gap-1" aria-label="Zuva is thinking"><span className="h-2 w-2 animate-bounce rounded-full bg-current opacity-60" /><span className="h-2 w-2 animate-bounce rounded-full bg-current opacity-60 [animation-delay:.15s]" /><span className="h-2 w-2 animate-bounce rounded-full bg-current opacity-60 [animation-delay:.3s]" /></span>
                   ) : m.role === 'assistant' ? <AssistantText text={m.text} animate={m.id === messages[messages.length - 1]?.id} kids={kids} /> : m.text}
                 </div>
-                {m.role === 'assistant' && m.text && !m.error && typeof window !== 'undefined' && 'speechSynthesis' in window && (
+                {m.role === 'assistant' && m.text && !m.error && (
                   <button type="button" onClick={() => talk(m.text)} className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-teal-700 hover:bg-teal/10 dark:text-teal-300" aria-label="Read this aloud"><Volume2 /></button>
                 )}
               </div>
@@ -151,7 +152,7 @@ export function ZuvaChat({ mode, skin, greeting, starters, getContext, threadKey
             {m.actions.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {m.actions.map((a, i) => a.kind === 'speak'
-                  ? <button key={i} type="button" onClick={() => (voice ? voice(a.text, a.pace) : speak(a.text))} className={cn('inline-flex items-center gap-1.5 rounded-full px-4 font-bold', kids ? 'btn-outline-run min-h-11' : 'btn-outline btn-sm')}><Volume2 /> {a.label}</button>
+                  ? <button key={i} type="button" onClick={() => (voice ? voice(a.text, a.pace) : talk(a.text))} className={cn('inline-flex items-center gap-1.5 rounded-full px-4 font-bold', kids ? 'btn-outline-run min-h-11' : 'btn-outline btn-sm')}><Volume2 /> {a.label}</button>
                   : <Link key={i} to={a.to} className={cn('inline-flex items-center gap-1.5 rounded-full px-4 font-bold', kids ? 'btn-gold min-h-11' : 'btn-primary btn-sm')}>{a.label} <ArrowRight /></Link>)}
               </div>
             )}

@@ -195,3 +195,13 @@ Paynow stays the checkout in Zimbabwe (EcoCash, OneMoney, local cards). Everywhe
 - **Account deletion** deletes the Stripe customer first (which cancels its subscriptions).
 - **Setup**: with the Stripe CLI logged in, `bash scripts/stripe-setup.sh` creates the products (tax code `txcd_20060058`), prices (lookup keys `plus_monthly`…), the portal configuration and the webhook endpoint, and pipes the secrets into `wrangler secret put`. Add `--live` for live mode.
 - **Tests**: `tests/stripe.test.ts` (rules and handlers on an in-memory D1) and `node tests/e2e-stripe.mjs` (37 checks against the real worker with signed webhooks; `scripts/dev-mock.sh` starts a Stripe mock on :12111).
+
+## Zuva's voice
+
+Everything Zuva reads aloud (Kids Zone, lesson tutor, English and Maths courses, teacher tools) goes through `POST /api/esl/speak`, which returns a cached MP3.
+
+- **Model:** `gpt-realtime-2.1-mini` over OpenAI's Realtime API (`worker/lib/voice.ts`). The Worker opens a short WebSocket session, asks the model to read the text word for word, collects the 24 kHz PCM audio and encodes it to 48 kbps mono MP3 (about 6 KB a second) with lamejs. OpenAI shuts down `tts-1`, `tts-1-hd` and `gpt-4o-mini-tts` on **6 January 2027**; until then they are used only as a fallback if a Realtime call fails.
+- **Voices:** marin (default), cedar, coral, sage, ballad, ash, verse, alloy, echo, shimmer. Learners choose one in **Settings → Zuva's voice** (remembered per device). Voices the Realtime model lacks (fable, nova, onyx) are refused.
+- **Cost:** about 2.5¢ per minute of new audio; every clip is cached in D1 by model, voice, accent, pace and text, so repeats cost nothing. `ESL_TTS_DAILY_LIMIT` (default 3000 new clips a day) caps spending; past it the device's own voice reads instead.
+- **Settings:** `ESL_TTS_REALTIME_MODEL` overrides the model; `ESL_TTS_ENGINE=speech` forces the old endpoint (only useful before the shutdown date).
+- **Tests:** `tests/voice.test.ts`, and `node tests/e2e-voice.mjs` against `scripts/dev-mock.sh` (the OpenAI mock speaks the Realtime protocol).
