@@ -36,9 +36,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       setUser: (u) => qc.setQueryData(ME_KEY, { user: u }),
       logout: async () => {
-        await api.post('/api/auth/logout');
-        qc.clear();
-        qc.setQueryData(ME_KEY, { user: null });
+        try {
+          await api.post('/api/auth/logout');
+        } finally {
+          // Mark the visitor as signed out first, on the query the header is already watching.
+          // (clear() would detach it: the header kept showing the old user until a reload.)
+          // Then drop every other cached answer that belonged to the signed-in user.
+          qc.setQueryData(ME_KEY, { user: null });
+          qc.removeQueries({ predicate: (q) => q.queryKey[0] !== ME_KEY[0] });
+        }
       },
     }),
     [user, isLoading, qc],
