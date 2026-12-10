@@ -9,15 +9,17 @@ import { Spinner } from '@/components/ui';
 export default function BillingReturn() {
   const [params] = useSearchParams();
   const ref = params.get('ref') ?? '';
+  const sessionId = params.get('session_id') ?? '';
+  const stripe = !!sessionId;
   const { refresh } = useAuth();
   const [status, setStatus] = useState<'pending' | 'paid' | 'failed'>('pending');
   const [tries, setTries] = useState(0);
 
   useEffect(() => {
-    if (!ref || status !== 'pending' || tries > 40) return;
+    if ((!ref && !sessionId) || status !== 'pending' || tries > 40) return;
     const t = setTimeout(async () => {
       try {
-        const r = await api.get<{ status: 'pending' | 'paid' | 'failed' }>(`/api/payments/status/${encodeURIComponent(ref)}`);
+        const r = await api.get<{ status: 'pending' | 'paid' | 'failed' }>(stripe ? `/api/payments/stripe/session/${encodeURIComponent(sessionId)}` : `/api/payments/status/${encodeURIComponent(ref)}`);
         if (r.status === 'paid') { setStatus('paid'); celebrate('big'); void refresh(); }
         else if (r.status === 'failed') setStatus('failed');
       } finally {
@@ -25,7 +27,7 @@ export default function BillingReturn() {
       }
     }, tries === 0 ? 500 : 4000);
     return () => clearTimeout(t);
-  }, [ref, status, tries, refresh]);
+  }, [ref, sessionId, stripe, status, tries, refresh]);
 
   return (
     <div className="container flex min-h-[60vh] flex-col items-center justify-center text-center">
@@ -33,8 +35,8 @@ export default function BillingReturn() {
         <>
           <Smartphone className="h-14 w-14 text-gold-700 dark:text-gold" />
           <h1 className="mt-4 text-3xl font-bold">Waiting for your payment</h1>
-          <p className="mt-2 max-w-md text-muted-fg">If you chose EcoCash or OneMoney, check your phone and enter your PIN. This page updates by itself.</p>
-          <Spinner className="mt-6" label="Checking with Paynow…" />
+          <p className="mt-2 max-w-md text-muted-fg">{stripe ? 'Confirming your payment with Stripe. This page updates by itself.' : 'If you chose EcoCash or OneMoney, check your phone and enter your PIN. This page updates by itself.'}</p>
+          <Spinner className="mt-6" label={stripe ? 'Checking with Stripe…' : 'Checking with Paynow…'} />
           {tries > 40 && <p className="mt-4 text-sm">Still pending? It can take a few minutes. <Link to="/settings" className="text-teal-600 underline">Check your billing history</Link>.</p>}
         </>
       )}
@@ -42,14 +44,14 @@ export default function BillingReturn() {
         <>
           <CheckCircle2 className="h-14 w-14 text-teal" />
           <h1 className="mt-4 text-3xl font-bold">Payment received — thank you!</h1>
-          <p className="mt-2 text-muted-fg">Your plan is active. Enjoy the AI tutor, goals and certificates.</p>
+          <p className="mt-2 text-muted-fg">Your plan is active. Enjoy the AI tutor, goals and certificates.{stripe ? ' Your receipt is on its way by email, and you can manage billing any time in Settings.' : ''}</p>
           <Link to="/dashboard" className="btn-primary mt-6">Go to my learning</Link>
         </>
       )}
       {status === 'failed' && (
         <>
           <XCircle className="h-14 w-14 text-red-500" />
-          <h1 className="mt-4 text-3xl font-bold">Payment didn’t go through</h1>
+          <h1 className="mt-4 text-3xl font-bold">{stripe ? 'Checkout expired' : 'Payment didn’t go through'}</h1>
           <p className="mt-2 text-muted-fg">Nothing was charged. You can try again or use a different method.</p>
           <Link to="/pricing" className="btn-primary mt-6">Try again</Link>
         </>

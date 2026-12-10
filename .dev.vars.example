@@ -10,3 +10,6 @@ ADMIN_EMAILS=you@example.com
 MFA_KEY=
 # Optional Cloudflare Turnstile (bot check). Also set TURNSTILE_SITE_KEY in wrangler.jsonc vars.
 # TURNSTILE_SECRET_KEY=
+# Stripe (card subscriptions outside Zimbabwe). Use sandbox keys locally; never commit real keys.
+# STRIPE_SECRET_KEY=sk_test_...
+# STRIPE_WEBHOOK_SECRET=whsec_...

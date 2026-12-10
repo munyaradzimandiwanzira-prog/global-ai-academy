@@ -19,6 +19,18 @@ export default function Settings() {
   const [pw, setPw] = useState({ current: '', next: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [teachMsg, setTeachMsg] = useState('');
+  const card = useQuery({ queryKey: ['stripe-summary'], queryFn: () => api.get<{ hasBilling: boolean; subscription: { plan: string; period: string; status: string; renewsOn: string | null; cancelsAtPeriodEnd: boolean } | null }>('/api/payments/stripe/summary') });
+  const [portalBusy, setPortalBusy] = useState(false);
+  const openPortal = async () => {
+    setPortalBusy(true);
+    try {
+      const r = await api.post<{ url: string }>('/api/payments/stripe/portal', {});
+      window.location.assign(r.url);
+    } catch (err) {
+      toast.error(errorMessage(err));
+      setPortalBusy(false);
+    }
+  };
   const payments = useQuery({ queryKey: ['my-payments'], queryFn: () => api.get<{ payments: { id: string; reference: string; plan: string; period: string; amount_cents: number; status: string; created_at: string }[] }>('/api/me/payments') });
 
   useEffect(() => {
@@ -75,10 +87,21 @@ export default function Settings() {
           <button className="btn-primary">Save profile</button>
         </form>
 
-        <section className="card p-6">
+        <section id="billing" className="card scroll-mt-24 p-6">
           <h2 className="font-display text-xl font-semibold">Plan</h2>
           <p className="mt-2 text-sm">You’re on <strong>{PLANS[user.plan].name}</strong>{user.planExpiresAt && user.plan !== 'free' ? <> until {formatDate(user.planExpiresAt)}</> : null}.</p>
-          <Link to="/pricing" className="btn-outline btn-sm mt-3">{user.plan === 'free' ? 'Upgrade' : 'Change or renew plan'}</Link>
+          {card.data?.subscription ? (
+            <p className="mt-2 text-sm text-muted-fg">
+              Card subscription: {card.data.subscription.plan} · {card.data.subscription.period}
+              {card.data.subscription.status === 'past_due' ? ' · payment failed, Stripe is retrying' : card.data.subscription.renewsOn ? (card.data.subscription.cancelsAtPeriodEnd ? ` · ends ${formatDate(card.data.subscription.renewsOn)}` : ` · renews ${formatDate(card.data.subscription.renewsOn)}`) : ''}
+            </p>
+          ) : null}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {!card.data?.subscription || !['active', 'trialing', 'past_due'].includes(card.data.subscription.status)
+              ? <Link to="/pricing" className="btn-outline btn-sm">{user.plan === 'free' ? 'Upgrade' : 'Change or renew plan'}</Link>
+              : null}
+            {card.data?.hasBilling ? <button type="button" className="btn-outline btn-sm" onClick={() => void openPortal()} disabled={portalBusy}>{portalBusy ? 'Opening…' : 'Manage billing'}</button> : null}
+          </div>
           {payments.data?.payments.length ? (
             <table className="mt-5 w-full text-sm">
               <thead className="text-left text-xs text-muted-fg"><tr><th className="py-1.5">Date</th><th>Plan</th><th>Amount</th><th>Status</th></tr></thead>

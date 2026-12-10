@@ -31,6 +31,18 @@ interface Env {
   BREVO_API_KEY?: string;
   PAYNOW_INTEGRATION_ID?: string;
   PAYNOW_INTEGRATION_KEY?: string;
+  /** Stripe secret key (sk_test_… in the sandbox, sk_live_… in production). With a test key only admins see card checkout. */
+  STRIPE_SECRET_KEY?: string;
+  /** Signing secret of the webhook endpoint (whsec_…). */
+  STRIPE_WEBHOOK_SECRET?: string;
+  /** "off" hides Stripe checkout; "admins" limits it to admins. Unset = everyone once the key is live. */
+  STRIPE_CHECKOUT?: string;
+  /** "off" turns Managed Payments off (then Stripe Tax and your own registrations apply). */
+  STRIPE_MANAGED_PAYMENTS?: string;
+  /** Customer-portal configuration id (bpc_…), set by scripts/stripe-setup.sh. */
+  STRIPE_PORTAL_CONFIGURATION?: string;
+  /** Test-only: point the Stripe SDK at a local mock. Leave unset in production. */
+  STRIPE_API_BASE?: string;
   JUDGE0_API_KEY?: string;
   /** 32 random bytes, base64. Encrypts two-step-login secrets at rest. */
   MFA_KEY?: string;

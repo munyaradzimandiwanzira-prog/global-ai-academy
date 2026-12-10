@@ -217,6 +217,13 @@ export const checkoutSchema = z.object({
   promoCode: promoCode.optional(),
 });
 
+/** Card subscription through Stripe. requestId lets a retried click reuse the same checkout. */
+export const stripeCheckoutSchema = z.object({
+  plan: z.enum(['plus', 'academy']),
+  period: z.enum(['monthly', 'yearly']),
+  requestId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/).optional(),
+});
+
 export const promoQuoteSchema = z.object({
   code: promoCode,
   plan: z.enum(['plus', 'academy']),

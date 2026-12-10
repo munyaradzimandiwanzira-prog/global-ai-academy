@@ -110,6 +110,8 @@ export const csrfMiddleware: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (c.req.path === '/api/payments/paynow/result') return next();
   // The MCP endpoint is public, read-only and cookie-free; it does its own Origin check (DNS-rebinding defence).
   if (c.req.path === '/api/mcp') return next();
+  // Stripe webhooks carry no Origin; they are authenticated by the signature over the raw body.
+  if (c.req.path === '/api/payments/stripe/webhook') return next();
   // One-click unsubscribe (RFC 8058): mail providers POST here without an Origin. The unguessable
   // token is the only authority and the action only ever stops emails.
   if (/^\/api\/messages\/unsubscribe\/[\w-]{16,}$/.test(c.req.path)) return next();
