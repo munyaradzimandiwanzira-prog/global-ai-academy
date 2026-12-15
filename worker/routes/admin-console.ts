@@ -270,10 +270,22 @@ console_.get('/traffic', async (c) => {
     return { day, views: daily.results.find((d) => d.day === day)?.views ?? 0, visitors: vis.get(day) ?? 0 };
   });
   const group = (d: string) => dims.results.filter((x) => x.dim === d).slice(0, 12).map(({ value, views }) => ({ value, views }));
-  const signups = await db.prepare('SELECT COUNT(*) AS n FROM users WHERE created_at >= ?').bind(since).first<{ n: number }>();
+  const [signups, wallPages, wallTotals, learnerPages, learners] = await Promise.all([
+    db.prepare('SELECT COUNT(*) AS n FROM users WHERE created_at >= ?').bind(since).first<{ n: number }>(),
+    db.prepare('SELECT path, SUM(shown) AS shown, SUM(signups) AS signups FROM signup_wall WHERE day >= ? GROUP BY path ORDER BY shown DESC LIMIT 15').bind(since).all<{ path: string; shown: number; signups: number }>(),
+    db.prepare('SELECT COALESCE(SUM(shown), 0) AS shown, COALESCE(SUM(signups), 0) AS signups FROM signup_wall WHERE day >= ?').bind(since).first<{ shown: number; signups: number }>(),
+    db.prepare('SELECT path, COUNT(DISTINCT user_id) AS learners, SUM(views) AS views, SUM(ms) AS ms FROM learner_page_activity WHERE day >= ? GROUP BY path ORDER BY learners DESC, views DESC LIMIT 20').bind(since).all<{ path: string; learners: number; views: number; ms: number }>(),
+    db.prepare('SELECT COUNT(DISTINCT user_id) AS n FROM learner_page_activity WHERE day >= ?').bind(since).first<{ n: number }>(),
+  ]);
   return c.json({
     days: n, series, pages: pages.results, sources: group('source'), countries: group('country'), devices: group('device'), auth: group('auth'),
     totals: { views: series.reduce((a, s) => a + s.views, 0), visitors: series.reduce((a, s) => a + s.visitors, 0), signups: signups?.n ?? 0 },
+    wall: { shown: wallTotals?.shown ?? 0, signups: wallTotals?.signups ?? 0, pages: wallPages.results },
+    learners: {
+      active: learners?.n ?? 0,
+      // Average minutes per view, so a page people open and leave at once stands out from one they work on.
+      pages: learnerPages.results.map((p) => ({ path: p.path, learners: p.learners, views: p.views, avgMinutes: p.views ? Math.round((p.ms / p.views / 60_000) * 10) / 10 : 0 })),
+    },
   });
 });
 

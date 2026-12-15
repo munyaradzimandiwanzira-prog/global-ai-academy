@@ -195,3 +195,14 @@ Paynow stays the checkout in Zimbabwe (EcoCash, OneMoney, local cards). Everywhe
 - **Account deletion** deletes the Stripe customer first (which cancels its subscriptions).
 - **Setup**: with the Stripe CLI logged in, `bash scripts/stripe-setup.sh` creates the products (tax code `txcd_20060058`), prices (lookup keys `plus_monthly`…), the portal configuration and the webhook endpoint, and pipes the secrets into `wrangler secret put`. Add `--live` for live mode.
 - **Tests**: `tests/stripe.test.ts` (rules and handlers on an in-memory D1) and `node tests/e2e-stripe.mjs` (37 checks against the real worker with signed webhooks; `scripts/dev-mock.sh` starts a Stripe mock on :12111).
+
+## Sign-up wall and learner activity
+
+Learning areas need a free account. Signed-out visitors see a short "Create a free account to continue" screen in place of the page (`src/components/layout/SignupWall.tsx`), which explains why, and they return to the same page after signing up or in.
+
+- **Open without an account:** home, pricing, about, teachers, careers, Cambridge overview, Kids Zone stage map, contact, legal pages, certificate checks, parents' report links, teacher invite links, sign-in and sign-up.
+- **Behind the wall:** tutorials and lessons, exercises, quizzes, challenges, references, Graph Lab, playground and online editors, shared projects, leaderboard, the English and Maths courses, and the Kids Zone games.
+- **Learner activity** (`learner_page_activity`): for signed-in learners, pages opened per day, views and on-screen time. It is disclosed at sign-up and in the privacy policy, included in the data download, deleted with the account, and kept for 400 days. Browsers sending Global Privacy Control or Do Not Track send nothing.
+- **Wall results** (`signup_wall`): anonymous counts of how often the wall was shown on each page and how many accounts it produced.
+- **Where to see it:** Admin → Traffic.
+- **Tests:** `node tests/e2e-signup-wall.mjs`.

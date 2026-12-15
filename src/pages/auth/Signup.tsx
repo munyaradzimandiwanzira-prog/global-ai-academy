@@ -25,7 +25,7 @@ export default function Signup() {
   const navigate = useNavigate();
   const { setUser } = useAuth();
   const invite = params.get('invite') ?? '';
-  const [form, setForm] = useState({ name: '', email: '', password: '', city: '', level: 'beginner' as Level, wantsToTeach: params.get('teacher') === '1', acceptTerms: false, inviteCode: invite });
+  const [form, setForm] = useState({ name: '', email: '', password: '', level: 'beginner' as Level, wantsToTeach: params.get('teacher') === '1', acceptTerms: false, inviteCode: invite });
   const [teachers, setTeachers] = useState<ListedTeacher[]>([]);
   const [hasTeacher, setHasTeacher] = useState(!!invite);
   const bot = useTurnstile('signup');
@@ -38,7 +38,9 @@ export default function Signup() {
     setErrors({});
     try {
       const { user, devVerifyUrl } = await api.post<{ user: PublicUser; devVerifyUrl?: string }>('/api/auth/signup', {
-        ...form, city: form.city || undefined, turnstileToken: bot.token,
+        ...form, turnstileToken: bot.token,
+        // The page that asked them to sign up, so we can see which pages bring new learners.
+        from: params.get('next')?.split('?')[0] || undefined,
         inviteCode: hasTeacher && !form.wantsToTeach ? form.inviteCode.trim() : '',
         teacherIds: hasTeacher && !form.wantsToTeach ? teachers.map((t) => t.id) : [],
       });
@@ -56,20 +58,21 @@ export default function Signup() {
   };
 
   return (
-    <AuthShell title="Create your free account" subtitle={<>Already learning with us? <Link to="/login" className="font-semibold text-teal-600 hover:underline">Sign in</Link></>}>
+    <AuthShell
+      title="Create your free account"
+      subtitle={<>Takes under a minute, no card needed. Already learning with us? <Link to={`/login${params.get('next') ? `?next=${encodeURIComponent(params.get('next')!)}` : ''}`} className="font-semibold text-teal-600 hover:underline">Sign in</Link></>}
+      aside={<WhySignUp />}
+    >
       <form onSubmit={submit} className="space-y-4" noValidate>
         {errors._ && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-200">{errors._}</p>}
         <Field label="Full name" error={errors.name} htmlFor="name">
-          <Input id="name" autoComplete="name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          <Input id="name" autoComplete="name" autoFocus required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         </Field>
         <Field label="Email" error={errors.email} htmlFor="email">
           <Input id="email" type="email" autoComplete="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
         </Field>
         <Field label="Password" error={errors.password} hint="At least 8 characters, with a letter and a number." htmlFor="password">
           <Input id="password" type="password" autoComplete="new-password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-        </Field>
-        <Field label="Town or city (optional)" htmlFor="city">
-          <Input id="city" placeholder="e.g. Gweru" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
         </Field>
         <fieldset>
           <legend className="label">Where are you starting?</legend>
@@ -111,7 +114,7 @@ export default function Signup() {
         <div>
           <label className="flex items-start gap-2.5 text-sm">
             <input type="checkbox" required checked={form.acceptTerms} onChange={(e) => setForm({ ...form, acceptTerms: e.target.checked })} aria-invalid={!!errors.acceptTerms} aria-describedby={errors.acceptTerms ? 'terms-error' : undefined} className="mt-0.5 h-4 w-4 accent-teal" />
-            <span>I agree to the <Link to="/terms" target="_blank" className="font-medium text-teal-600 underline">terms</Link> and <Link to="/privacy" target="_blank" className="font-medium text-teal-600 underline">privacy policy</Link>. If I’m under 18, my parent or guardian has agreed too.</span>
+            <span>I agree to the <Link to="/terms" target="_blank" className="font-medium text-teal-600 underline">terms</Link> and <Link to="/privacy" target="_blank" className="font-medium text-teal-600 underline">privacy policy</Link>, including that Global AI Academy records which pages I use and for how long to improve my learning and the platform (never sold or used for ads). If I’m under 18, my parent or guardian has agreed too.</span>
           </label>
           {errors.acceptTerms && <p id="terms-error" className="mt-1 text-xs font-medium text-red-600">{errors.acceptTerms}</p>}
         </div>
@@ -120,5 +123,19 @@ export default function Signup() {
         <button disabled={busy} className="btn-primary btn-lg w-full">{busy ? 'Creating account…' : 'Create account'}</button>
       </form>
     </AuthShell>
+  );
+}
+
+/** The panel beside the form: why an account is needed. */
+function WhySignUp() {
+  return (
+    <>
+      <p className="max-w-md font-display text-[1.7rem] font-semibold leading-snug">Why we ask you to sign up</p>
+      <ul className="mt-7 max-w-md space-y-3 text-[17px] text-white/85">
+        <li><b className="text-white">Your work is saved.</b> Progress, XP, streaks, projects and certificates follow you from phone to laptop.</li>
+        <li><b className="text-white">Zuva gets to know you.</b> Your AI tutor remembers what you’ve learned and where you got stuck.</li>
+        <li><b className="text-white">You help us build a better school.</b> We see which lessons and pages learners use, how long they spend and where they get stuck, so we can fix hard lessons and build more of what helps. Never sold, never used for ads.</li>
+      </ul>
+    </>
   );
 }

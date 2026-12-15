@@ -202,6 +202,7 @@ account.get('/export', async (c) => {
     teacherWork: { tests: testAttempts, courseLessons: courseProgress, announcements },
     parentContacts: guardians,
     cardBilling: await by('SELECT plan, period, status, current_period_end, cancel_at_period_end, updated_at FROM stripe_subscriptions WHERE user_id = ?'),
+    pagesVisited: await by('SELECT day, path, views, ms AS milliseconds FROM learner_page_activity WHERE user_id = ? ORDER BY day, path'),
   };
   await audit(c.env.DB, user.id, 'account.exported', user.id);
   return new Response(JSON.stringify(data, null, 2), {
@@ -250,7 +251,7 @@ account.post('/delete', async (c) => {
       'mfa_recovery_codes', 'mfa_challenges', 'zuva_threads', 'zuva_memories', 'zuva_profiles',
       'esl_learners', 'esl_attempts', 'esl_skills', 'esl_items', 'esl_engagement', 'esl_sessions', 'esl_progress', 'esl_generated',
       'maths_learners', 'maths_attempts', 'maths_skills', 'maths_items', 'maths_engagement', 'maths_progress',
-      'stripe_customers', 'stripe_checkouts', 'stripe_subscriptions'].map(del),
+      'stripe_customers', 'stripe_checkouts', 'stripe_subscriptions', 'learner_page_activity'].map(del),
     db.prepare('DELETE FROM esl_teacher_notes WHERE student_id = ?').bind(id),
     db.prepare('DELETE FROM test_attempts WHERE student_id = ?').bind(id),
     db.prepare('DELETE FROM teacher_test_targets WHERE student_id = ?').bind(id),

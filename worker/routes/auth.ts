@@ -10,6 +10,7 @@ import { sendEmail, actionEmail, emailConfigured } from '../lib/email';
 import { assertPasswordNotBreached } from '../lib/password-policy';
 import { assertHuman, turnstileEnabled } from '../lib/turnstile';
 import { createChallenge, limitCodeAttempts, MFA_CHALLENGE_ATTEMPTS, verifySecondFactor } from '../lib/mfa';
+import { recordWallSignup } from './traffic';
 import { findInvite, inviteProblem, linkChosenTeachers, redeemInvite, tellAdminsAboutTeacherRequest } from '../lib/teaching';
 
 const AVATAR_COLORS = ['#23807F', '#142B52', '#6B3A1E', '#B88A2E', '#5B8C3A', '#8C3A5B', '#3A5B8C'];
@@ -91,6 +92,7 @@ auth.post('/signup', async (c) => {
   if (inviteCode) await redeemInvite(c.env.DB, inviteCode, { id });
   if (input.teacherIds?.length) await linkChosenTeachers(c.env.DB, id, input.teacherIds);
   await audit(c.env.DB, id, 'user.signup', id, { role });
+  await recordWallSignup(c.env.DB, input.from).catch((e) => console.error('[signup:wall]', e));
   await createSession(c, id);
   const user = await c.env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(id).first<UserRow>();
   const devVerifyUrl = await issueEmailToken(c, user!, 'verify');
