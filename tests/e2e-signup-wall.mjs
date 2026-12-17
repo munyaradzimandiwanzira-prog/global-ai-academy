@@ -1,12 +1,12 @@
 // End-to-end checks for the sign-up wall and learner activity.
 // Needs the built worker on wrangler dev (npm run build && bash scripts/dev-mock.sh).
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:8787';
 if (!/127\.0\.0\.1|localhost/.test(BASE)) throw new Error('Local only.');
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ', m); } else { fail++; console.log('  FAIL', m); } };
-const sql = (q) => JSON.parse(execSync(`npx wrangler d1 execute global_ai_academy --local --persist-to .wrangler/state --json --command ${JSON.stringify(q)}`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString())[0]?.results ?? [];
+const sql = (q) => JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'global_ai_academy', '--local', '--persist-to', '.wrangler/state', '--json', '--command', q], { stdio: ['ignore', 'pipe', 'ignore'] }).toString())[0]?.results ?? [];
 sql('DELETE FROM rate_limits');
 function client() {
   let cookie = '';
