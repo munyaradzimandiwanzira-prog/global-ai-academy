@@ -25,18 +25,34 @@ json() { "$PY" -c "import json,sys; d=json.load(sys.stdin); print(eval(sys.argv[
 CARD_PLANS="${STRIPE_CARD_PLANS:-$([ -n "$LIVE" ] && echo plus || echo plus,academy)}"
 WITH_ACADEMY=""; case ",$CARD_PLANS," in *,academy,*) WITH_ACADEMY=1 ;; esac
 
+# Runs a Stripe CLI call. On failure, prints Stripe's own error message (never the key) and stops.
+ERR_FILE=$(mktemp); trap 'rm -f "$ERR_FILE"' EXIT
+stripe_or_stop() {
+  local out
+  if ! out=$("$@" 2>"$ERR_FILE"); then
+    local msg; msg=$(grep -o '"message": *"[^"]*"' "$ERR_FILE" | head -1 | sed 's/"message": *//')
+    echo "Stripe refused the request: ${msg:-$(tail -1 "$ERR_FILE")}" >&2
+    echo "Stopped." >&2
+    exit 1
+  fi
+  printf '%s' "$out"
+}
+
 if [ -n "$LIVE" ]; then
   # The key is read without echo, kept only in this process, and passed to the Stripe CLI per call.
-  printf "Paste your Stripe LIVE secret key (Developers > API keys; starts with sk_live_). It won't be shown: "
+  printf "Paste your Stripe LIVE secret key (Developers > API keys; starts with sk_live_ or rk_live_). It won't be shown: "
   IFS= read -rs STRIPE_LIVE_KEY; echo
+  STRIPE_LIVE_KEY=$(printf '%s' "$STRIPE_LIVE_KEY" | tr -d '[:space:]')
   case "$STRIPE_LIVE_KEY" in sk_live_*|rk_live_*) ;; *) echo "That doesn't look like a live key (sk_live_... or rk_live_...). Nothing was changed." >&2; exit 1 ;; esac
-  s() { stripe --api-key "$STRIPE_LIVE_KEY" "$@"; }
-  NAME=$(s get /v1/account 2>/dev/null | json "d.get('settings',{}).get('dashboard',{}).get('display_name') or d.get('business_profile',{}).get('name') or d.get('id')")
-  echo "Stripe account: $NAME (LIVE). Card plans: $CARD_PLANS"
+  s() { stripe_or_stop stripe --api-key "$STRIPE_LIVE_KEY" "$@"; }
+  # Check the key works before changing anything (listing products is something this script needs anyway).
+  s products list --limit 1 >/dev/null
+  NAME=$(stripe --api-key "$STRIPE_LIVE_KEY" get /v1/account 2>/dev/null | json "d.get('settings',{}).get('dashboard',{}).get('display_name') or d.get('business_profile',{}).get('name') or d.get('id')" 2>/dev/null || true)
+  echo "Key accepted. Stripe account: ${NAME:-skurulearning.com} (LIVE). Card plans: $CARD_PLANS"
   printf "Continue and set up live products, prices, portal and webhook? [y/N] "; read -r OK
   [ "$OK" = "y" ] || [ "$OK" = "Y" ] || { echo "Stopped. Nothing was changed."; exit 1; }
 else
-  s() { stripe "$@"; }
+  s() { stripe_or_stop stripe "$@"; }
   echo "Stripe account: $(stripe config --list 2>/dev/null | grep -m1 display_name | cut -d= -f2- | tr -d \"\' ) (test mode). Card plans: $CARD_PLANS"
 fi
 
