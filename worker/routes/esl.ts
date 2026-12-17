@@ -12,6 +12,7 @@
  *   POST /hear                   what the learner said, checked against the target (audio never stored)
  */
 import { z } from 'zod';
+import { DEFAULT_VOICE, ZUVA_VOICES } from '../lib/voice';
 import { createRouter, body, requireUser, clientKey } from '../app';
 import { ACTIVITY_INFO, ACTIVITY_KINDS, ESL_BANDS, ESL_WEEKS, buildUnit, spokenMatch, type Activity, type EslBandId, type EslTier } from '@shared/esl';
 import { badRequest, notFound, upgradeRequired } from '../lib/errors';
@@ -256,13 +257,13 @@ esl.post('/gloss', async (c) => {
   return c.json({ en: english, ...out, reviewed: false });
 });
 
-const speakSchema = z.object({ text: z.string().trim().min(1).max(300), accent, pace: z.enum(['word', 'early', 'primary', 'secondary']), lang: z.enum(['en', 'pt-MZ']).default('en') });
+const speakSchema = z.object({ text: z.string().trim().min(1).max(300), accent, pace: z.enum(['word', 'early', 'primary', 'secondary']), lang: z.enum(['en', 'pt-MZ']).default('en'), voice: z.enum(ZUVA_VOICES).default(DEFAULT_VOICE) });
 
 esl.post('/speak', async (c) => {
   const s = await body(c, speakSchema);
   const user = c.get('user');
   await hit(c.env.DB, `esl:speak:${user?.id ?? clientKey(c)}`, user ? 400 : 80, 3600, 'Zuva needs a little rest. Your device will read it instead.');
-  const out = await tts(c.env, s.text, s.accent, s.pace, s.lang);
+  const out = await tts(c.env, s.text, s.accent, s.pace, s.lang, s.voice);
   return new Response(out.bytes, { headers: { 'content-type': out.mime, 'cache-control': 'private, max-age=86400', 'x-cache': out.cached ? 'hit' : 'miss' } });
 });
 

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
+import { getZuvaAccent, say, stopSpeaking } from '@/features/esl/voice';
 import { storage } from '@/lib/utils';
 
 /**
  * Tiny sound kit for the Kids Zone, synthesised with Web Audio (no audio files to download on
- * a data bundle). Muted state is remembered per device. Read-aloud uses the browser's own voices.
+ * a data bundle). Muted state is remembered per device. Read-aloud goes through Zuva's voice (voice.ts).
  */
 const muted = storage<boolean>('gaa:kids:muted:v1', false);
 let ctx: AudioContext | null = null;
@@ -39,20 +40,15 @@ export function play(sound: Sound) {
   }
 }
 
-export function speak(text: string) {
-  if (muted.get() || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text.replace(/<[^>]+>/g, ''));
-  u.rate = 0.95;
-  u.pitch = 1.1;
-  const voice = window.speechSynthesis.getVoices().find((v) => /en[-_](ZA|GB|US)/i.test(v.lang));
-  if (voice) u.voice = voice;
-  window.speechSynthesis.speak(u);
+/** Zuva reads something aloud in the learner's chosen voice (device voice only as a fallback). */
+export function speak(text: string, pace: 'primary' | 'secondary' | 'early' = 'primary') {
+  if (muted.get()) return;
+  void say(text, getZuvaAccent(), pace);
 }
 
 export function useMuted() {
   const [isMuted, set] = useState(muted.get);
-  useEffect(() => { muted.set(isMuted); if (isMuted && 'speechSynthesis' in window) window.speechSynthesis.cancel(); }, [isMuted]);
+  useEffect(() => { muted.set(isMuted); if (isMuted) stopSpeaking(); }, [isMuted]);
   const toggle = useCallback(() => set((m) => !m), []);
   return { muted: isMuted, toggle };
 }

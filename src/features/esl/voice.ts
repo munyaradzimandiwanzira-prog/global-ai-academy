@@ -1,22 +1,52 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Accent, EslTier } from '@shared/esl';
+import { splitForSpeech } from '@shared/speech';
 import { storage } from '@/lib/utils';
 
 /**
- * Zuva's voice in the English course. Uses the server voice (accent-aware, cached for everyone, so
- * the second child to hear "apple" costs nothing) and falls back to the browser's own en-GB or
- * en-US voice when the server voice is unavailable, the device is offline, or the text is long.
+ * Zuva's voice, everywhere on the site. Uses the server voice (OpenAI, accent- and voice-aware,
+ * cached for everyone, so the second child to hear "apple" costs nothing). Long text is split into
+ * sentences that play one after another, with the next one fetched while the current one plays.
+ * The device's own voice is only a fallback: offline, the daily voice budget used up, or a clip
+ * that fails.
  */
 export type Pace = 'word' | EslTier;
 const muted = storage<boolean>('gaa:esl:muted:v1', false);
 const clips = new Map<string, string>();
 let current: HTMLAudioElement | null = null;
+/** Turned off only when the server says today's voice budget is used up; a single failure doesn't. */
 let serverVoice = true;
+/** Bumps on every new say() or stop, so a long reply stops as soon as something else speaks. */
+let generation = 0;
+
+/** The voices learners can choose for Zuva (all OpenAI voices; marin and cedar sound the most natural). */
+export const ZUVA_VOICES = [
+  { id: 'marin', label: 'Marin', note: 'Recommended · warm and natural' },
+  { id: 'cedar', label: 'Cedar', note: 'Recommended · calm and natural' },
+  { id: 'coral', label: 'Coral', note: 'Bright and friendly' },
+  { id: 'sage', label: 'Sage', note: 'Gentle and clear' },
+  { id: 'ballad', label: 'Ballad', note: 'Soft and expressive' },
+  { id: 'ash', label: 'Ash', note: 'Clear and steady' },
+  { id: 'verse', label: 'Verse', note: 'Lively' },
+  { id: 'alloy', label: 'Alloy', note: 'Neutral' },
+  { id: 'echo', label: 'Echo', note: 'Even and measured' },
+  { id: 'shimmer', label: 'Shimmer', note: 'Light and upbeat' },
+] as const;
+export type ZuvaVoiceId = (typeof ZUVA_VOICES)[number]['id'];
+const voicePref = storage<ZuvaVoiceId>('gaa:zuva:voice:v1', 'marin');
+const accentPref = storage<Accent>('gaa:zuva:accent:v1', 'gb');
+export const getZuvaVoice = (): ZuvaVoiceId => (ZUVA_VOICES.some((v) => v.id === voicePref.get()) ? voicePref.get() : 'marin');
+export const setZuvaVoice = (v: ZuvaVoiceId) => { voicePref.set(v); clips.clear(); };
+/** The accent Zuva uses outside the English course (the course has its own accent setting). */
+export const getZuvaAccent = (): Accent => (accentPref.get() === 'us' ? 'us' : 'gb');
+export const setZuvaAccent = (a: Accent) => accentPref.set(a);
+
 
 export const isMuted = () => muted.get();
 export function setMuted(v: boolean) { muted.set(v); if (v) stopSpeaking(); }
 
 export function stopSpeaking() {
+  generation++;
   current?.pause();
   current = null;
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -43,35 +73,65 @@ function browserSay(text: string, accent: Accent, pace: Pace, voiceLang: VoiceLa
   });
 }
 
+/** Fetches (or reuses) the clip for one piece of text. Resolves to an object URL, or null if the server voice can't. */
+async function clipFor(text: string, accent: Accent, pace: Pace, lang: VoiceLang, voice: ZuvaVoiceId): Promise<string | null> {
+  const key = `${voice}|${lang}|${accent}|${pace}|${text}`;
+  const hit = clips.get(key);
+  if (hit) return hit;
+  try {
+    const res = await fetch('/api/esl/speak', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, accent, pace, lang, voice }) });
+    if (!res.ok) {
+      // Today's voice budget used up (or this visitor's limit): use the device voice for the rest of the visit.
+      if (res.status === 429) serverVoice = false;
+      return null;
+    }
+    const url = URL.createObjectURL(await res.blob());
+    clips.set(key, url);
+    return url;
+  } catch {
+    return null;
+  }
+}
+
+function play(url: string): Promise<boolean> {
+  return new Promise<boolean>((resolve) => {
+    const a = new Audio(url);
+    current = a;
+    a.onended = () => resolve(true);
+    a.onerror = () => resolve(false);
+    a.play().catch(() => resolve(false));
+  });
+}
+
 /** Say something in Zuva's voice. Resolves when it has finished (or straight away when muted). */
 export async function say(text: string, accent: Accent, pace: Pace = 'primary', lang: VoiceLang = 'en'): Promise<void> {
-  const clean = text.replace(/[*_#`>]/g, '').replace(/\s+/g, ' ').trim();
+  const clean = text.replace(/<[^>]+>/g, ' ').replace(/[*_#`>]/g, '').replace(/\s+/g, ' ').trim();
   if (!clean || muted.get()) return;
   stopSpeaking();
-  if (!serverVoice || clean.length > 300 || (typeof navigator !== 'undefined' && !navigator.onLine)) return browserSay(clean, accent, pace, lang);
-  const key = `${lang}|${accent}|${pace}|${clean}`;
-  try {
-    let url = clips.get(key);
-    if (!url) {
-      const res = await fetch('/api/esl/speak', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: clean, accent, pace, lang }) });
-      if (!res.ok) {
-        // Out of today's voice budget or not configured: use the device voice for the rest of the visit.
-        if (res.status === 503 || res.status === 429) serverVoice = false;
-        return browserSay(clean, accent, pace, lang);
-      }
-      url = URL.createObjectURL(await res.blob());
-      clips.set(key, url);
-    }
-    await new Promise<void>((resolve) => {
-      const a = new Audio(url);
-      current = a;
-      a.onended = () => resolve();
-      a.onerror = () => resolve();
-      a.play().catch(() => browserSay(clean, accent, pace, lang).then(resolve));
-    });
-  } catch {
-    return browserSay(clean, accent, pace, lang);
+  const mine = generation;
+  if (!serverVoice || (typeof navigator !== 'undefined' && !navigator.onLine)) return browserSay(clean, accent, pace, lang);
+  const voice = getZuvaVoice();
+  const parts = splitForSpeech(clean);
+  let next = clipFor(parts[0]!, accent, pace, lang, voice);
+  for (let i = 0; i < parts.length; i++) {
+    const url = await next;
+    if (mine !== generation) return; // something else started speaking, or it was stopped
+    // Fetch the next piece while this one plays, so there's no gap between sentences.
+    if (i + 1 < parts.length) next = clipFor(parts[i + 1]!, accent, pace, lang, voice);
+    const ok = url ? await play(url) : false;
+    if (mine !== generation) return;
+    // A piece that won't play: the device reads the rest, so nothing is skipped.
+    if (!ok) return browserSay(parts.slice(i).join(' '), accent, pace, lang);
   }
+}
+
+/** Plays a short sample of a voice (for the voice picker). */
+export async function previewVoice(voice: ZuvaVoiceId, accent: Accent): Promise<void> {
+  stopSpeaking();
+  const mine = generation;
+  const url = await clipFor('Hi! I’m Zuva. Let’s learn something new together.', accent, 'secondary', 'en', voice);
+  if (mine !== generation) return;
+  if (!url || !(await play(url))) await browserSay('Hi! I’m Zuva. Let’s learn something new together.', accent, 'secondary', 'en');
 }
 
 export function useMutedEsl() {

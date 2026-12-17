@@ -9,7 +9,8 @@
  *    the word changes. A daily cap bounds spend on new clips and pictures; cached ones are free.
  */
 import { ESL_WEEKS, RHYMES, hasBlockedWord, type Accent, type EslTier } from '@shared/esl';
-import { moderate, picture, speech } from '../lib/openai';
+import { moderate, picture } from '../lib/openai';
+import { DEFAULT_VOICE, speakToMp3, voiceModel, type ZuvaVoice } from '../lib/voice';
 import { sha256Hex } from '../lib/crypto';
 import { hit } from '../lib/ratelimit';
 import { nowIso } from '../lib/db';
@@ -49,25 +50,26 @@ const PACE: Record<EslTier | 'word', string> = {
 export type VoiceLang = 'en' | 'pt-MZ';
 const PT_VOICE = 'Speak in clear, warm European Portuguese as spoken by a teacher in Mozambique (Maputo): standard pronunciation, never Brazilian.';
 
-export async function ttsKey(text: string, accent: Accent, pace: EslTier | 'word', env: Env, lang: VoiceLang = 'en') {
-  // English keys keep their old shape so clips already made stay cached.
-  const parts = [env.ESL_TTS_MODEL || 'gpt-4o-mini-tts', env.ESL_TTS_VOICE || 'coral', lang === 'en' ? accent : lang, pace, text];
+/** A clip is identified by everything that changes the sound: model, voice, accent or language, pace and text. */
+export async function ttsKey(text: string, accent: Accent, pace: EslTier | 'word', env: Env, lang: VoiceLang = 'en', voice: ZuvaVoice = DEFAULT_VOICE) {
+  const parts = [voiceModel(env), voice, lang === 'en' ? accent : lang, pace, text];
   return `tts:${await sha256Hex(parts.join('|'))}`;
 }
 
-export async function tts(env: Env, text: string, accent: Accent, pace: EslTier | 'word', lang: VoiceLang = 'en'): Promise<{ mime: string; bytes: ArrayBuffer; cached: boolean }> {
+export async function tts(env: Env, text: string, accent: Accent, pace: EslTier | 'word', lang: VoiceLang = 'en', voice: ZuvaVoice = DEFAULT_VOICE): Promise<{ mime: string; bytes: ArrayBuffer; cached: boolean }> {
   const clean = text.replace(/\s+/g, ' ').trim();
   if (!clean || clean.length > MAX_TTS) throw badRequest(`Say up to ${MAX_TTS} characters at a time.`);
   if (hasBlockedWord(clean)) throw badRequest('Zuva won’t say that.');
-  const key = await ttsKey(clean, accent, pace, env, lang);
+  const key = await ttsKey(clean, accent, pace, env, lang, voice);
   const hitC = await cached(env.DB, key);
   if (hitC) return { ...hitC, cached: true };
   await hit(env.DB, 'esl:tts:global', Number(env.ESL_TTS_DAILY_LIMIT) || 3000, DAY, 'Zuva’s voice is resting for today. Your device will read it instead.');
   const m = await moderate(env, clean);
   if (m?.flagged) throw badRequest('Zuva won’t say that.');
-  const bytes = await speech(env, { text: clean, voice: env.ESL_TTS_VOICE || 'coral', instructions: `${lang === 'pt-MZ' ? PT_VOICE : ACCENTS[accent]} ${PACE[pace]} Never add words of your own${lang === 'pt-MZ' ? ' and never translate: read the text exactly as written' : ''}.` });
-  await store(env.DB, key, 'tts', 'audio/mpeg', bytes);
-  return { mime: 'audio/mpeg', bytes, cached: false };
+  const style = `${lang === 'pt-MZ' ? PT_VOICE : ACCENTS[accent]} ${PACE[pace]}${lang === 'pt-MZ' ? ' Never translate: read the Portuguese exactly as written.' : ''}`;
+  const mp3 = await speakToMp3(env, { text: clean, voice, style });
+  await store(env.DB, key, 'tts', 'audio/mpeg', mp3);
+  return { mime: 'audio/mpeg', bytes: mp3.buffer.slice(mp3.byteOffset, mp3.byteOffset + mp3.byteLength) as ArrayBuffer, cached: false };
 }
 
 // ── Pictures ───────────────────────────────────────────────────────────────

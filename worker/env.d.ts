@@ -11,8 +11,11 @@ interface Env {
   /** Speech-to-text model for dictation. Defaults to gpt-transcribe. */
   ZUVA_TRANSCRIBE_MODEL?: string;
   /** English course: speech model and voice, picture model, and daily caps on new (uncached) clips and pictures. */
+  /** "speech" forces the retiring /v1/audio/speech model; otherwise Zuva speaks through the Realtime model. */
+  ESL_TTS_ENGINE?: string;
+  /** Realtime voice model (default gpt-realtime-2.1-mini). */
+  ESL_TTS_REALTIME_MODEL?: string;
   ESL_TTS_MODEL?: string;
-  ESL_TTS_VOICE?: string;
   ESL_IMAGE_MODEL?: string;
   ESL_TTS_DAILY_LIMIT?: string;
   ESL_IMAGE_DAILY_LIMIT?: string;
