@@ -21,6 +21,9 @@ LIVE=""; [ "${1:-}" = "--live" ] && LIVE="--live"
 SITE="${SITE_URL:-https://skurulearning.com}"
 TAX_CODE="txcd_20060058" # Training Services - Self-study Web-based (eligible for Managed Payments)
 PY=/usr/bin/python3; command -v "$PY" >/dev/null || PY=python3
+# The Stripe CLI is often installed with `npm install -g` into a folder the shell doesn't search.
+export PATH="$PATH:$HOME/.npm-global/bin:/opt/homebrew/bin:/usr/local/bin"
+command -v stripe >/dev/null || { echo "The Stripe CLI isn't installed (https://docs.stripe.com/stripe-cli). Nothing was changed." >&2; exit 1; }
 json() { "$PY" -c "import json,sys; d=json.load(sys.stdin); print(eval(sys.argv[1]))" "$1"; }
 CARD_PLANS="${STRIPE_CARD_PLANS:-$([ -n "$LIVE" ] && echo plus || echo plus,academy)}"
 WITH_ACADEMY=""; case ",$CARD_PLANS," in *,academy,*) WITH_ACADEMY=1 ;; esac
