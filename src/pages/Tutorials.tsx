@@ -69,7 +69,7 @@ export default function Tutorials() {
       </section>
 
       {/* Topic jump links + level filter */}
-      <div className="sticky top-[113px] z-20 -mx-4 mt-10 border-y border-border bg-bg/95 px-4 py-3 backdrop-blur-sm supports-[backdrop-filter]:bg-bg/80">
+      <div className="sticky top-[98px] z-20 -mx-4 mt-10 border-y border-border bg-bg/95 px-4 py-3 backdrop-blur-sm supports-[backdrop-filter]:bg-bg/80">
         <nav aria-label="Jump to a topic" className="flex gap-1.5 overflow-x-auto scrollbar-none">
           {groups.map((g) => (
             <a key={g.category} href={`#${g.category}`} className="shrink-0 rounded-full border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted">
@@ -88,7 +88,7 @@ export default function Tutorials() {
 
       <div className="mt-10 space-y-14">
         {groups.map((g) => (
-          <section key={g.category} id={g.category} aria-labelledby={`h-${g.category}`} className="scroll-mt-[220px]">
+          <section key={g.category} id={g.category} aria-labelledby={`h-${g.category}`} className="scroll-mt-[205px]">
             <div className="grid gap-2 border-b border-border pb-4 md:grid-cols-[minmax(0,22rem)_1fr] md:items-end md:gap-8">
               <h2 id={`h-${g.category}`} className="display-md">{CATEGORY_LABELS[g.category]}</h2>
               <p className="text-fg/75">{CATEGORY_BLURBS[g.category]}</p>

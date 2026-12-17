@@ -90,7 +90,7 @@ export default function LessonPage() {
   return (
     <div className="lg:grid lg:grid-cols-[280px_1fr]">
       {/* Lesson sidebar */}
-      <aside className={cn('fixed inset-y-0 left-0 z-50 w-72 border-r border-border bg-card transition-transform lg:sticky lg:top-[105px] lg:z-0 lg:h-[calc(100vh-105px)] lg:w-auto lg:translate-x-0', sidebar ? 'translate-x-0 shadow-2xl' : '-translate-x-full')} aria-label={`${meta.title} lessons`}>
+      <aside className={cn('fixed inset-y-0 left-0 z-50 w-72 border-r border-border bg-card transition-transform lg:sticky lg:top-[90px] lg:z-0 lg:h-[calc(100vh-90px)] lg:w-auto lg:translate-x-0', sidebar ? 'translate-x-0 shadow-2xl' : '-translate-x-full')} aria-label={`${meta.title} lessons`}>
         <div className="flex h-full flex-col">
           <div className="border-b border-border p-4">
             <div className="flex items-center justify-between">

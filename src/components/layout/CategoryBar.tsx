@@ -1,38 +1,52 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowRight, ChevronDown, Lock, MaterialIcon } from '@/components/icons';
-import { TrackMark } from '@/components/ui';
+import { ArrowRight } from '@/components/icons';
 import { catalog, lessonPath } from '@/lib/catalog';
-import { LEVEL_LABELS } from '@shared/content';
 import { cn } from '@/lib/utils';
 import { ESL_BANDS } from '@shared/esl-curriculum';
 import { buildMenus, menuOfTrack, type Menu, type MenuId } from './learning-menu';
 
 /**
- * The learning menu under the header: one row of dropdowns (AI/ML Learning, Cambridge, Coding,
- * Apps, Cloud & Hardware) plus direct links to the Kids Zone and Start here. Each stone is a dressed
- * block on the Great Zimbabwe wall; a chevron frieze, like the one on the Great Enclosure, caps it.
- * Opening a dropdown shows its sections side by side, each with the tracks in learning order,
- * their level, size and whether they are free.
+ * The learning menu under the header, on wider screens.
+ *
+ * A slim navy bar of plain text links. Hovering (or clicking, or Enter) on a topic drops a panel
+ * of the same navy straight out of the bar while the page behind dims and blurs: on the left the
+ * topic's name and what it covers, on the right short columns of tracks. Moving along the bar swaps
+ * the panel at once; leaving the bar and panel closes it after a short grace period, so a diagonal
+ * mouse path doesn't snap it shut.
  */
 
-/** The chevron band of the Great Enclosure's outer wall, as a repeating strip. */
-const CHEVRON = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='8'%3E%3Cpath d='M0 7 8 1 16 7' fill='none' stroke='%23E2B13C' stroke-opacity='.55' stroke-width='1.5'/%3E%3C/svg%3E")`;
+const INTRO: Record<MenuId, { text: string; all: string }> = {
+  aiml: { text: 'From the maths underneath every model to agents that plan, call tools and act. Run real code in every lesson.', all: 'All AI/ML courses' },
+  cambridge: { text: 'School courses that follow Cambridge stages and levels, with Zuva as a patient tutor and reports for teachers. Our own mapping, not endorsed by Cambridge.', all: 'All Cambridge courses' },
+  coding: { text: 'Languages, the web, databases and the tools engineers use every day. Start from zero or sharpen what you know.', all: 'All coding courses' },
+  apps: { text: 'Build apps for Android and iPhone, ship and secure software in the cloud, and program real hardware.', all: 'All apps, cloud and hardware courses' },
+};
 
-const CAMBRIDGE_COURSES = [
-  { to: '/cambridge/esl', short: 'En', color: '#C8961E', title: 'English as a Second Language', meta: `Ages 2–20 · ${ESL_BANDS.length} levels · help in Portuguese` },
-  { to: '/cambridge/maths', short: 'Ma', color: '#284A80', title: 'Cambridge Maths', meta: 'Stages 1–6 · number, geometry, data · fresh practice daily' },
-  { to: '/kids/curriculum', short: 'Kz', color: '#1F7A6E', title: 'Kids Zone by Cambridge stage', meta: 'Coding, science and maths · Primary Stages 1–6 and Stage 7' },
+const CAMBRIDGE = [
+  { to: '/cambridge/esl', title: 'English as a Second Language', meta: `Ages 2–20 · ${ESL_BANDS.length} levels` },
+  { to: '/cambridge/maths', title: 'Primary Maths', meta: 'Stages 1–6 · number, geometry, data' },
+  { to: '/kids/curriculum', title: 'Kids Zone by Cambridge stage', meta: 'Coding, science and maths games' },
 ];
+
+/** At most this many tracks per column; the rest are one "more" link into the catalogue. */
+const PER_SECTION = 4;
+const OPEN_DELAY = 70;
+const CLOSE_DELAY = 160;
+
+const subjectsOf = (tracks: { category: string }[]) => [...new Set(tracks.map((t) => t.category))].join(',');
 
 export function CategoryBar() {
   const menus = useMemo(() => buildMenus(catalog), []);
   const [open, setOpen] = useState<MenuId | null>(null);
+  const [backdropTop, setBackdropTop] = useState(0);
   const location = useLocation();
   const root = useRef<HTMLDivElement>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const triggers = useRef<Partial<Record<MenuId, HTMLButtonElement | null>>>({});
   const panelId = useId();
-
   const path = location.pathname;
+
   const current: MenuId | 'kids' | 'start' | undefined =
     path.startsWith('/cambridge') ? 'cambridge'
       : path.startsWith('/kids') ? 'kids'
@@ -40,120 +54,154 @@ export function CategoryBar() {
           : path.startsWith('/learn/') ? menuOfTrack(menus, path.split('/')[2] ?? '')
             : undefined;
 
-  useEffect(() => setOpen(null), [path]);
+  const later = useCallback((fn: () => void, ms: number) => { window.clearTimeout(timer.current); timer.current = window.setTimeout(fn, ms); }, []);
+  const close = useCallback((focusTrigger = false) => {
+    window.clearTimeout(timer.current);
+    setOpen((was) => { if (focusTrigger && was) triggers.current[was]?.focus(); return null; });
+  }, []);
+
+  useEffect(() => close(), [path, close]);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
   useEffect(() => {
     if (!open) return;
-    const onDown = (e: MouseEvent) => root.current && !root.current.contains(e.target as Node) && setOpen(null);
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(null);
-    document.addEventListener('mousedown', onDown);
+    // The dimmed backdrop starts where the bar ends, so the header itself stays sharp.
+    setBackdropTop(root.current?.getBoundingClientRect().bottom ?? 0);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close(true);
+    const onDown = (e: MouseEvent) => root.current && !root.current.contains(e.target as Node) && close();
     document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
-  }, [open]);
+    document.addEventListener('mousedown', onDown);
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onDown); };
+  }, [open, close]);
 
-  // A dressed stone: flat face, a darker bed joint underneath, no mortar between stones.
-  const stone = (on: boolean) => cn(
-    'flex min-h-11 items-center justify-center gap-1.5 rounded-[3px] px-3 text-[13.5px] font-semibold leading-none transition-[background-color,color,transform] duration-[180ms] active:scale-[.97] sm:min-h-9',
-    'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold',
-    on ? 'bg-gold text-ink' : 'bg-white/[0.09] text-white hover:bg-white/[0.17]',
+  // Hover opens only for a real mouse; touch and pen use tap (click), keyboards use Enter/Space.
+  const hoverOpen = (id: MenuId | null) => (e: ReactPointerEvent) => {
+    if (e.pointerType !== 'mouse') return;
+    if (id === null) return later(() => setOpen(null), OPEN_DELAY);
+    later(() => setOpen(id), open ? 0 : OPEN_DELAY);
+  };
+  const leaveAll = (e: ReactPointerEvent) => { if (e.pointerType === 'mouse') later(() => setOpen(null), CLOSE_DELAY); };
+  const stay = (e: ReactPointerEvent) => { if (e.pointerType === 'mouse') window.clearTimeout(timer.current); };
+
+  const link = (on: boolean) => cn(
+    'relative flex h-11 items-center whitespace-nowrap px-3 text-[14px] font-medium tracking-[0.01em] transition-colors duration-150',
+    'after:absolute after:inset-x-3 after:bottom-2 after:h-[2px] after:origin-left after:scale-x-0 after:rounded-full after:bg-teal-400 after:transition-transform after:duration-200',
+    'hover:text-white hover:after:scale-x-100 focus-visible:outline-none focus-visible:after:scale-x-100 focus-visible:text-white',
+    'motion-reduce:after:transition-none',
+    on ? 'text-white after:scale-x-100' : 'text-white/75',
   );
 
-  const dropdown = (m: Pick<Menu, 'id' | 'label' | 'symbol'>) => (
-    <button key={m.id} type="button" className={stone(current === m.id || open === m.id)} aria-expanded={open === m.id}
-      aria-controls={open === m.id ? panelId : undefined} onClick={() => setOpen(open === m.id ? null : m.id)}>
-      <MaterialIcon name={m.symbol} className="text-[20px] leading-none" />
+  const trigger = (m: Pick<Menu, 'id' | 'label'>) => (
+    <button
+      key={m.id}
+      ref={(el) => { triggers.current[m.id] = el; }}
+      type="button"
+      className={link(open === m.id || (!open && current === m.id))}
+      aria-expanded={open === m.id}
+      aria-controls={panelId}
+      onPointerEnter={hoverOpen(m.id)}
+      onClick={() => { window.clearTimeout(timer.current); setOpen(open === m.id ? null : m.id); }}
+    >
       {m.label}
-      <ChevronDown className={cn('text-[18px] transition-transform', open === m.id && 'rotate-180')} />
     </button>
   );
 
   const [aiml, ...rest] = menus;
-  const active = menus.find((m) => m.id === open && m.id !== 'cambridge');
+  const active = open ? menus.find((m) => m.id === open) : undefined;
+  const intro = open ? INTRO[open] : undefined;
+  const allHref = active && open !== 'cambridge' ? `/courses?subject=${subjectsOf(active.sections.flatMap((s) => s.tracks))}` : '/cambridge';
 
   return (
-    <div ref={root} className="relative bg-ink text-white dark:bg-night-800">
-      <nav aria-label="Learning paths" className="container py-1.5 md:py-2">
-        <div className="flex flex-wrap items-center gap-1">
-          {aiml && dropdown(aiml)}
-          {dropdown({ id: 'cambridge', label: 'Cambridge', symbol: 'school' })}
-          {rest.filter((m) => m.id !== 'cambridge').map(dropdown)}
-          <Link to="/kids" className={stone(current === 'kids')} aria-current={current === 'kids' ? 'page' : undefined}>
-            <MaterialIcon name="child_care" className="text-[20px] leading-none" />
-            Kids Zone
-          </Link>
-          <Link to="/start" className={stone(current === 'start')} aria-current={current === 'start' ? 'page' : undefined}>
-            <MaterialIcon name="flag" className="text-[20px] leading-none" />
-            Start here
-          </Link>
-          <Link to="/courses" className="ml-auto flex min-h-11 shrink-0 items-center gap-1 px-2 text-[13.5px] text-white/85 underline-offset-4 hover:text-white hover:underline sm:min-h-9">
-            All courses <ArrowRight />
-          </Link>
-        </div>
-      </nav>
-      <div aria-hidden="true" className="h-2 bg-repeat-x" style={{ backgroundImage: CHEVRON, backgroundSize: '16px 8px' }} />
+    <div ref={root} className="relative" onPointerLeave={leaveAll} onPointerEnter={stay}>
+      <div className="relative z-10 border-t border-white/[0.06] bg-ink-900 text-white dark:bg-night">
+        <nav aria-label="Learning paths" className="container">
+          <div className="-mx-3 flex items-center">
+            {aiml && trigger(aiml)}
+            {trigger({ id: 'cambridge', label: 'Cambridge' })}
+            {rest.filter((m) => m.id !== 'cambridge').map(trigger)}
+            <Link to="/kids" className={link(current === 'kids')} aria-current={current === 'kids' ? 'page' : undefined} onPointerEnter={hoverOpen(null)}>Kids Zone</Link>
+            <Link to="/start" className={link(current === 'start')} aria-current={current === 'start' ? 'page' : undefined} onPointerEnter={hoverOpen(null)}>Start here</Link>
+            <Link to="/courses" className={cn(link(path === '/courses'), 'ml-auto gap-1.5')} onPointerEnter={hoverOpen(null)}>
+              All courses <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </nav>
+      </div>
 
-      {open === 'cambridge' && (
-        <div id={panelId} role="region" aria-label="Cambridge curriculum" className="absolute inset-x-0 top-full z-40 border-b border-border bg-card text-fg shadow-float">
-          <div className="container py-6">
-            <div className="max-w-5xl">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                <h2 className="font-display text-lg font-bold">Cambridge curriculum</h2>
-                <Link to="/cambridge" className="text-sm font-semibold text-teal-600 hover:underline dark:text-teal-400">All Cambridge courses</Link>
-              </div>
-              <p className="mt-1 max-w-2xl text-[15px] text-muted-fg">Courses that follow Cambridge stages and levels, taught by Zuva. Our own mapping, not endorsed by Cambridge.</p>
-              <ul className="mt-4 grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
-                {CAMBRIDGE_COURSES.map((c) => (
-                  <li key={c.to} className="border-b border-border">
-                    <Link to={c.to} className="group flex items-center gap-3 py-2.5">
-                      <TrackMark short={c.short} color={c.color} size={32} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-semibold group-hover:text-teal-600 dark:group-hover:text-teal-400">{c.title}</span>
-                        <span className="block text-[13px] text-muted-fg">{c.meta}</span>
+      {/* The page behind dims and blurs while a panel is open; clicking it closes the panel. */}
+      <div
+        aria-hidden="true"
+        onClick={() => close()}
+        style={{ top: backdropTop }}
+        className={cn(
+          'fixed inset-x-0 bottom-0 bg-ink-900/35 backdrop-blur-[6px] transition-opacity duration-200 motion-reduce:transition-none',
+          open ? 'opacity-100' : 'pointer-events-none opacity-0',
+        )}
+      />
+
+      <div
+        id={panelId}
+        role="region"
+        aria-label={open === 'cambridge' ? 'Cambridge' : active?.label ?? 'Learning paths'}
+        hidden={!open}
+        className="absolute inset-x-0 top-full z-10 max-h-[calc(100vh-7rem)] origin-top animate-menu-drop overflow-y-auto overscroll-contain bg-ink-900 text-white shadow-[0_24px_48px_-12px_rgba(6,14,30,.55)] motion-reduce:animate-none dark:bg-night"
+      >
+        {open && intro && (
+          <div className="container grid gap-10 pb-12 pt-9 lg:grid-cols-[minmax(0,18rem)_1fr] xl:gap-16">
+            <div>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-white/55">{open === 'cambridge' ? 'Cambridge' : active?.label}</p>
+              <p className="mt-4 text-[15px] leading-relaxed text-white/85">{intro.text}</p>
+              <Link to={allHref} className="group mt-6 inline-flex items-center gap-2 text-[14px] font-semibold text-teal-400 hover:text-white">
+                {intro.all}
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              </Link>
+            </div>
+
+            {open === 'cambridge' ? (
+              <ul className="grid content-start gap-x-10 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
+                {CAMBRIDGE.map((c) => (
+                  <li key={c.to}>
+                    <Link to={c.to} className="group flex gap-3">
+                      <span aria-hidden className="mt-[3px] text-[18px] leading-none text-white/45 transition-colors group-hover:text-teal-400">+</span>
+                      <span>
+                        <span className="block font-display text-[18px] leading-snug text-white transition-colors group-hover:text-teal-100">{c.title}</span>
+                        <span className="mt-1 block text-[13px] text-white/55">{c.meta}</span>
                       </span>
                     </Link>
                   </li>
                 ))}
               </ul>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {active && (
-        <div id={panelId} role="region" aria-label={active.label}
-          className="absolute inset-x-0 top-full z-40 max-h-[calc(100vh-9rem)] overflow-y-auto overscroll-contain border-b border-border bg-card text-fg shadow-float">
-          <div className="container py-6">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-              <h2 className="font-display text-lg font-bold">{active.label}</h2>
-              <Link to="/tutorials" className="text-sm font-semibold text-teal-600 hover:underline dark:text-teal-400">See every track</Link>
-            </div>
-            {/* Sections flow down balanced columns, so a long section never leaves a hole beside a short one. */}
-            <div className={cn('mt-4 gap-x-8 sm:columns-2', active.sections.length > 3 ? 'xl:columns-3' : 'lg:columns-3')}>
-              {active.sections.map((s) => (
-                <section key={s.label} aria-label={s.label} className="mb-6 min-w-0 break-inside-avoid">
-                  <h3 className="font-display text-[15px] font-bold text-gold-700 dark:text-gold">{s.label}</h3>
-                  <p className="mt-0.5 text-[13px] text-muted-fg">{s.blurb}</p>
-                  <ul className="mt-2">
-                    {s.tracks.map((t) => (
-                      <li key={t.id} className="border-b border-border last:border-b-0">
-                        <Link to={lessonPath(t.id)} className="group flex items-center gap-3 py-1.5">
-                          <TrackMark short={t.short} color={t.color} size={28} />
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[15px] font-semibold group-hover:text-teal-600 dark:group-hover:text-teal-400">{t.title}</span>
-                            <span className="block text-[12.5px] text-muted-fg">
-                              {LEVEL_LABELS[t.level]} · {t.lessons.length} lessons{t.premium ? ' · free preview, then Plus' : ' · free'}
-                            </span>
-                          </span>
-                          {t.premium && <Lock className="text-muted-fg" label="Plus" />}
+            ) : (
+              <div className="grid content-start gap-x-10 gap-y-9 sm:grid-cols-2 xl:grid-cols-3">
+                {active?.sections.map((s) => {
+                  const shown = s.tracks.slice(0, PER_SECTION);
+                  const more = s.tracks.length - shown.length;
+                  return (
+                    <section key={s.label} aria-label={s.label}>
+                      <h3 className="text-[12px] font-semibold uppercase tracking-[0.16em] text-white/55">{s.label}</h3>
+                      <ul className="mt-3.5 space-y-2.5">
+                        {shown.map((t) => (
+                          <li key={t.id}>
+                            <Link to={lessonPath(t.id)} className="group flex items-baseline gap-3">
+                              <span aria-hidden className="text-[17px] leading-none text-white/45 transition-colors group-hover:text-teal-400">+</span>
+                              <span className="font-display text-[17px] leading-snug text-white transition-colors group-hover:text-teal-100">{t.title}</span>
+                              {t.premium && <span className="ml-auto shrink-0 rounded-full border border-white/20 px-1.5 py-px text-[10.5px] font-semibold uppercase tracking-wider text-white/60" title="Free preview, then Plus">Plus</span>}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                      {more > 0 && (
+                        <Link to={`/courses?subject=${subjectsOf(s.tracks)}`} className="mt-3 inline-block text-[13px] font-semibold text-white/60 hover:text-teal-400">
+                          + {more} more
                         </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </div>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
+            )}
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

@@ -144,7 +144,7 @@ function Workspace({ scenario }: { scenario: Scenario }) {
 
   return (
     <div className="lg:grid lg:grid-cols-[300px_1fr]">
-      <aside className="border-b border-border bg-card lg:sticky lg:top-[105px] lg:h-[calc(100vh-105px)] lg:overflow-y-auto lg:border-b-0 lg:border-r" aria-label="Ticket queue">
+      <aside className="border-b border-border bg-card lg:sticky lg:top-[90px] lg:h-[calc(100vh-90px)] lg:overflow-y-auto lg:border-b-0 lg:border-r" aria-label="Ticket queue">
         <div className="border-b border-border p-5">
           <Link to="/lab" className="flex items-center gap-1.5 text-sm text-muted-fg hover:text-fg"><ArrowLeft className="h-4 w-4" /> All placements</Link>
           <p className="mt-4 text-sm font-semibold text-teal-600">{scenario.company}</p>

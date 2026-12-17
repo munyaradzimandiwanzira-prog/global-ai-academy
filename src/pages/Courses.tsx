@@ -111,7 +111,7 @@ export default function Courses() {
       <div className="mt-10 grid gap-8 lg:grid-cols-[15rem_1fr]">
         {/* Filters: a sidebar on wide screens, a collapsible panel on phones. */}
         <aside aria-label="Filter courses" className="hidden lg:block">
-          <div className="sticky top-[140px] max-h-[calc(100vh-160px)] overflow-y-auto pr-2">{filterPanel}</div>
+          <div className="sticky top-[125px] max-h-[calc(100vh-145px)] overflow-y-auto pr-2">{filterPanel}</div>
         </aside>
 
         <div>
