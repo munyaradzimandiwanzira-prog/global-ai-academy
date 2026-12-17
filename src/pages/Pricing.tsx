@@ -37,7 +37,7 @@ const COMPARE: { label: string; plans: Partial<Record<Plan['id'], string | true>
 const FAQ: { q: string; a: string }[] = [
   { q: 'Is the free plan really free?', a: 'Yes. Every core tutorial, reference, exercise, quiz, challenge and code editor is free for everyone, with or without an account, and every professional track has a free preview. Plus unlocks the professional tracks and Graph Lab placements in full, and paid plans add support around the content: an AI tutor, certificates, classrooms and mentoring.' },
   { q: 'How do I pay from Zimbabwe?', a: 'With EcoCash, OneMoney, or a Visa/Mastercard through Paynow Zimbabwe. Prices are in US dollars. Schools can also pay by bank transfer — contact us for an invoice.' },
-  { q: 'Can I pay from outside Zimbabwe?', a: 'Card payments go through Paynow, which may not accept every card issued abroad. If yours doesn’t go through, contact us and we’ll arrange another way to pay.' },
+  { q: 'Can I pay from outside Zimbabwe?', a: 'Yes. Outside Zimbabwe you can pay for Plus by card, Apple Pay or Google Pay through Stripe, monthly or yearly; sales tax or VAT is added at checkout where your country requires it, and you can cancel any time in Settings. Academy by card is coming soon; until then, contact us and we’ll set it up for you. In Zimbabwe you can also pay with EcoCash or OneMoney.' },
   { q: 'How does yearly billing work?', a: `You pay for 10 months and get 12: that is ${yearlyDiscountPercent}% off. Plus is ${usd(priceFor(PLANS.plus, 'yearly'))} a year instead of ${usd(PLANS.plus.priceUsdMonthly * 12)}; Academy is ${usd(priceFor(PLANS.academy, 'yearly'))} instead of ${usd(PLANS.academy.priceUsdMonthly * 12)}.` },
   { q: 'Can I try Plus before paying?', a: `Yes. Every learner on the Free plan can start one ${TRIAL.days}-day Plus trial from this page or their dashboard. No payment details are needed, and it simply ends after ${TRIAL.days} days.` },
   { q: 'What happens when my plan ends?', a: 'You keep your account, progress, certificates and projects. Paid features pause and you return to Free until you renew.' },
@@ -57,10 +57,12 @@ export default function Pricing() {
   const [quote, setQuote] = useState<Quote | null>(null);
   const [busy, setBusy] = useState(false);
   const [trialBusy, setTrialBusy] = useState(false);
-  const config = useQuery({ queryKey: ['pay-config', user?.id ?? null], queryFn: () => api.get<{ paynow: boolean; stripe: boolean; stripeTest: boolean; provider: 'paynow' | 'stripe' }>('/api/payments/config') });
+  const config = useQuery({ queryKey: ['pay-config', user?.id ?? null], queryFn: () => api.get<{ paynow: boolean; stripe: boolean; stripeTest: boolean; cardPlans: PlanId[]; provider: 'paynow' | 'stripe' }>('/api/payments/config') });
   // The server picks Paynow in Zimbabwe and Stripe elsewhere; the learner can switch if both are on.
   const [cardChoice, setCardChoice] = useState<boolean | null>(null);
   const useStripe = !!config.data?.stripe && (cardChoice ?? config.data.provider === 'stripe');
+  // Some plans aren't sold by card yet (Academy, while its live classes' tax set-up is decided).
+  const cardOk = !checkout || (config.data?.cardPlans ?? []).includes(checkout);
 
   useEffect(() => { setQuote(null); }, [checkout, period]);
 
@@ -225,17 +227,23 @@ export default function Pricing() {
               <div className="mt-2 flex items-baseline justify-between font-display text-xl font-bold"><span>Due today</span><span className="tabular">{usd(due)}</span></div>
             </div>
 
-            <div className="flex gap-2">
+            {!(useStripe && !cardOk) && <div className="flex gap-2">
               <label className="sr-only" htmlFor="promo">Promo code</label>
               <div className="relative flex-1">
                 <Tag className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-fg" aria-hidden="true" />
                 <Input id="promo" className="pl-9 uppercase" placeholder="Promo code" value={promo} onChange={(e) => { setPromo(e.target.value.toUpperCase()); setQuote(null); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void applyPromo(); } }} />
               </div>
               <Button variant="outlined" onClick={applyPromo} disabled={!promo.trim()}>Apply</Button>
-            </div>
+            </div>}
 
             {free ? (
               <form onSubmit={pay}><Button type="submit" size="lg" fullWidth loading={busy}>Activate {PLANS[checkout].name}</Button></form>
+            ) : useStripe && !cardOk ? (
+              <div className="space-y-3 text-[15px]">
+                <p><b>{PLANS[checkout].name} by card is coming soon.</b> Its live classes need a different card set-up from Plus, which we’re finishing now.</p>
+                <p>To join today, WhatsApp <a className="font-semibold text-teal-600 underline" href={`https://wa.me/${SITE.contact.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Hi, I'd like to join ${PLANS[checkout].name} (${period}) with ${user?.email ?? 'my account'}.`)}`} target="_blank" rel="noopener noreferrer">{SITE.contact.phone}</a> or email <a href={`mailto:${SITE.contact.email}?subject=${encodeURIComponent(`Join ${PLANS[checkout].name}`)}`} className="font-semibold text-teal-600 underline">{SITE.contact.email}</a> and we’ll set it up for you. Plus is available by card now.</p>
+                {config.data?.paynow ? <button type="button" className="mx-auto block text-sm font-semibold text-teal-600 underline-offset-4 hover:underline dark:text-teal-400" onClick={() => setCardChoice(false)}>In Zimbabwe? Pay with EcoCash or OneMoney</button> : null}
+              </div>
             ) : useStripe ? (
               <form onSubmit={(e) => { e.preventDefault(); void payByCard(); }} className="space-y-3">
                 {quote?.percentOff ? <p className="rounded-xl bg-gold/15 p-3 text-sm">Promo codes apply to EcoCash and OneMoney payments. Card checkout is the full price.</p> : null}
