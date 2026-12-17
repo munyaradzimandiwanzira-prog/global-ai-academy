@@ -29,7 +29,8 @@ highlights.get('/', async (c) => {
   const cache = isLocalRequest(c.req.url) ? null : caches.default;
   const key = new Request(new URL('/api/highlights?v=1', c.req.url).toString());
   const hit = await cache?.match(key);
-  if (hit) return hit;
+  // A cached response's headers are read-only; copy it so later middleware (security headers) can add to them.
+  if (hit) return new Response(hit.body, hit);
 
   const db = c.env.DB;
   const since = daysAgo(TRENDING_DAYS);
