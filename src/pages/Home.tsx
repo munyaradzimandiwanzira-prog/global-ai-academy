@@ -14,6 +14,8 @@ import { Photo } from '@/components/Photo';
 import { useReveal } from '@/lib/reveal';
 import { cn } from '@/lib/utils';
 import { TourVideo } from '@/components/home/TourVideo';
+import { CourseRows, HomeStats } from '@/components/home/CourseRows';
+import { Newsletter } from '@/components/home/Newsletter';
 
 const Playground = lazy(() => import('@/features/editor/Playground').then((m) => ({ default: m.Playground })));
 
@@ -180,6 +182,9 @@ export default function Home() {
         </div>
         <div className="chevron-band" aria-hidden="true" />
       </section>
+
+      {/* ── Course rows: featured, trending, new, quick starts ─────────────── */}
+      <CourseRows />
 
       {/* ── Tour video: the editor and the Kids Zone in action ─────────────── */}
       <TourVideo />
@@ -446,6 +451,9 @@ LIMIT 4;`}</pre>
           </div>
         </div>
       </section>
+
+      <HomeStats />
+      <Newsletter />
 
       {/* ── Plans ────────────────────────────────────────────────────────── */}
       <section className="bg-ink py-20 text-white dark:bg-night-800 md:py-28">

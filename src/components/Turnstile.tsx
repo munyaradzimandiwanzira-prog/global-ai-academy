@@ -32,7 +32,7 @@ const loadScript = () =>
     document.head.appendChild(s);
   }));
 
-export function useTurnstile(action: 'signup' | 'login' | 'forgot') {
+export function useTurnstile(action: 'signup' | 'login' | 'forgot' | 'newsletter') {
   const config = useQuery({ queryKey: ['auth-config'], queryFn: () => api.get<{ turnstileSiteKey: string | null }>('/api/auth/config'), staleTime: Infinity });
   const siteKey = config.data?.turnstileSiteKey ?? null;
   const [token, setToken] = useState<string | undefined>();

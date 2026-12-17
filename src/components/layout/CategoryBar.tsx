@@ -84,8 +84,8 @@ export function CategoryBar() {
             <MaterialIcon name="flag" className="text-[20px] leading-none" />
             Start here
           </Link>
-          <Link to="/tutorials" className="ml-auto flex min-h-11 shrink-0 items-center gap-1 px-2 text-[13.5px] text-white/85 underline-offset-4 hover:text-white hover:underline sm:min-h-9">
-            All tracks <ArrowRight />
+          <Link to="/courses" className="ml-auto flex min-h-11 shrink-0 items-center gap-1 px-2 text-[13.5px] text-white/85 underline-offset-4 hover:text-white hover:underline sm:min-h-9">
+            All courses <ArrowRight />
           </Link>
         </div>
       </nav>
