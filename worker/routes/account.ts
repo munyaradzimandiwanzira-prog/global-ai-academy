@@ -203,6 +203,7 @@ account.get('/export', async (c) => {
     parentContacts: guardians,
     cardBilling: await by('SELECT plan, period, status, current_period_end, cancel_at_period_end, updated_at FROM stripe_subscriptions WHERE user_id = ?'),
     pagesVisited: await by('SELECT day, path, views, ms AS milliseconds FROM learner_page_activity WHERE user_id = ? ORDER BY day, path'),
+    newsletter: (await c.env.DB.prepare('SELECT status, requested_at, confirmed_at FROM newsletter_subscribers WHERE email = ?').bind(user.email.toLowerCase()).first()) ?? null,
   };
   await audit(c.env.DB, user.id, 'account.exported', user.id);
   return new Response(JSON.stringify(data, null, 2), {
@@ -259,6 +260,7 @@ account.post('/delete', async (c) => {
     // What they made as a teacher goes too (classes were already archived or handed over).
     ...['teacher_courses', 'teacher_messages', 'parent_reports'].map((t) => db.prepare(`DELETE FROM ${t} WHERE teacher_id = ?`).bind(id)),
     db.prepare('DELETE FROM contact_messages WHERE email = ?').bind(user.email),
+    db.prepare('DELETE FROM newsletter_subscribers WHERE email = ?').bind(user.email.toLowerCase()),
     db.prepare(
       `UPDATE users SET email = ?, name = 'Deleted account', password_hash = '!', city = NULL, school = NULL, bio = NULL,
          xp = 0, streak = 0, last_lesson = NULL, last_active_day = NULL, email_verified_at = NULL,

@@ -11,6 +11,8 @@ import { useAuth } from '@/lib/auth';
 
 const Home = lazy(() => import('@/pages/Home'));
 const Tutorials = lazy(() => import('@/pages/Tutorials'));
+const Courses = lazy(() => import('@/pages/Courses'));
+const NewsletterConfirm = lazy(() => import('@/pages/newsletter/NewsletterConfirm'));
 const TrackPage = lazy(() => import('@/pages/TrackPage'));
 const LessonPage = lazy(() => import('@/pages/LessonPage'));
 const PlaygroundPage = lazy(() => import('@/pages/PlaygroundPage'));
@@ -155,6 +157,8 @@ export default function App() {
             <Route path="cambridge/esl" element={<EslHome />} />
             <Route path="cambridge/maths" element={<MathsHome />} />
           </Route>
+          <Route path="courses" element={<Courses />} />
+          <Route path="newsletter/confirm" element={<NewsletterConfirm />} />
           <Route path="careers" element={<Careers />} />
           <Route path="careers/:careerId" element={<CareerDetail />} />
           <Route path="pricing" element={<Pricing />} />

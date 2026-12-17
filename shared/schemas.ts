@@ -402,3 +402,11 @@ export const wallSchema = z.object({ p: z.string().max(300), v: z.string().regex
 export const certificateRevokeSchema = z.object({ reason: z.string().trim().min(3).max(300) });
 /** A signed credential pasted or uploaded for checking (a VC-JWT is a few KB). */
 export const credentialVerifySchema = z.object({ credential: z.string().trim().min(20).max(20000) });
+
+/** Newsletter sign-up (double opt-in) and its confirmation. */
+export const newsletterSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Enter a valid email address').max(254),
+  source: z.string().max(200).optional().default(''),
+  turnstileToken: z.string().max(4096).optional(),
+});
+export const newsletterConfirmSchema = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{20,100}$/) });

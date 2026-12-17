@@ -32,6 +32,8 @@ import teach from './routes/teach';
 import adminConsole from './routes/admin-console';
 import notifications from './routes/notifications';
 import traffic from './routes/traffic';
+import highlights from './routes/highlights';
+import newsletter from './routes/newsletter';
 import { sandboxResponse } from './sandbox';
 import { withRanges } from './lib/ranges';
 
@@ -75,6 +77,8 @@ app.route('/api/mcp', mcp);
 app.route('/api/teach', teach);
 app.route('/api/notifications', notifications);
 app.route('/api/t', traffic);
+app.route('/api/highlights', highlights);
+app.route('/api/newsletter', newsletter);
 app.route('/api', pub);
 
 app.get('/sandbox/preview', () => sandboxResponse());

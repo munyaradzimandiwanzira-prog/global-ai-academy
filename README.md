@@ -216,3 +216,22 @@ Learning areas need a free account. Signed-out visitors see a short "Create a fr
 - **Wall results** (`signup_wall`): anonymous counts of how often the wall was shown on each page and how many accounts it produced.
 - **Where to see it:** Admin → Traffic.
 - **Tests:** `node tests/e2e-signup-wall.mjs`.
+
+## Course catalogue, home page rows and newsletter
+
+- **Catalogue (`/courses`, public):** every course in one list, built in `src/lib/courses.ts`. That covers the lesson tracks, Cambridge English, Primary Maths, the Kids Zone and Graph Lab.
+  - **Filters:** search, plus price, subject, format, length (in lessons) and level. Each option shows how many courses it would leave.
+  - **Sorting:** recommended, newest, shortest, A to Z.
+  - **Sharing:** filters are kept in the web address, so a filtered list can be shared.
+- **Home page rows:**
+  - **Featured:** hand-picked in `shared/offerings.ts`.
+  - **Trending:** `GET /api/highlights`. A course trends when at least 3 signed-in learners used it in the last 14 days, and the row only appears once 4 courses qualify.
+  - **Recently added** and **Quick starts.**
+- **Stats band:** learner and country counts appear only at 100+ learners and 5+ countries.
+- **Course facts:** `shared/offerings.ts` holds small facts about the non-track courses. `tests/courses.test.ts` checks them against the real course data.
+- **Newsletter:** double opt-in through `POST /api/newsletter`.
+  1. The visitor gets a confirmation email.
+  2. They press a button on `/newsletter/confirm`, which calls `POST /api/newsletter/confirm`.
+  3. They are added to the Brevo list `BREVO_NEWSLETTER_LIST_ID`. Until that list is set, confirmed sign-ups wait in D1 and are added later.
+  - Brevo handles unsubscribes. Account deletion removes the sign-up.
+- **Tests:** `node tests/e2e-catalog.mjs`.

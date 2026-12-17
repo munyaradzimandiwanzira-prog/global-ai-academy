@@ -32,6 +32,10 @@ interface Env {
   /** Test-only: point AI calls at a local mock server. Leave unset in production. */
   OPENAI_BASE_URL?: string;
   BREVO_API_KEY?: string;
+  /** Brevo contact list for the newsletter (a number). Until set, confirmed sign-ups wait in D1. */
+  BREVO_NEWSLETTER_LIST_ID?: string;
+  /** Test only: send Brevo contact calls to a mock. */
+  BREVO_API_BASE?: string;
   PAYNOW_INTEGRATION_ID?: string;
   PAYNOW_INTEGRATION_KEY?: string;
   /** Stripe secret key (sk_test_… in the sandbox, sk_live_… in production). With a test key only admins see card checkout. */
