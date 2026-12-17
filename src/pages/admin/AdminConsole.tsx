@@ -504,7 +504,11 @@ interface Traffic {
   devices: { value: string; views: number }[];
   auth: { value: string; views: number }[];
   totals: { views: number; visitors: number; signups: number };
+  wall: { shown: number; signups: number; pages: { path: string; shown: number; signups: number }[] };
+  learners: { active: number; pages: { path: string; learners: number; views: number; avgMinutes: number }[] };
 }
+
+const pct = (a: number, b: number) => (b ? `${((a / b) * 100).toFixed(1)}%` : '–');
 
 const regionName = (() => {
   try { const dn = new Intl.DisplayNames(['en'], { type: 'region' }); return (c: string) => (c === 'XX' || c === 'T1' ? 'Unknown' : c.length === 2 ? dn.of(c.toUpperCase()) ?? c : c); } catch { return (c: string) => c; }
@@ -539,7 +543,33 @@ export function TrafficAdmin() {
           <div className="mt-5"><Meter rows={data.auth.map((s) => ({ label: s.value === 'signed-in' ? 'Signed in' : s.value === 'guest' ? 'Not signed in' : s.value, value: s.views }))} /></div>
         </Section>
       </div>
-      <p className="text-xs text-muted-fg">Counts are anonymous: no cookies, no IP addresses stored, and visitor ids change every day. Kept for 400 days.</p>
+      <Section title="Sign-up wall">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Stat label="Times shown" value={data.wall.shown.toLocaleString()} sub="Once per page per visit" />
+          <Stat label="Accounts created from it" value={data.wall.signups.toLocaleString()} />
+          <Stat label="Conversion" value={pct(data.wall.signups, data.wall.shown)} sub="Accounts ÷ times shown" />
+        </div>
+        {data.wall.pages.length > 0 ? (
+          <div className="mt-5 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr className="text-left text-muted-fg"><th className="py-1.5 pr-3 font-medium">Page that asked</th><th className="px-3 text-right font-medium">Shown</th><th className="px-3 text-right font-medium">Sign-ups</th><th className="pl-3 text-right font-medium">Conversion</th></tr></thead>
+              <tbody>{data.wall.pages.map((p) => <tr key={p.path} className="border-t border-border"><td className="max-w-[18rem] truncate py-1.5 pr-3 font-mono text-xs">{p.path}</td><td className="px-3 text-right tabular-nums">{p.shown}</td><td className="px-3 text-right tabular-nums">{p.signups}</td><td className="pl-3 text-right tabular-nums">{pct(p.signups, p.shown)}</td></tr>)}</tbody>
+            </table>
+          </div>
+        ) : <p className="mt-4 text-sm text-muted-fg">No data yet.</p>}
+      </Section>
+      <Section title={`What signed-in learners use (${data.learners.active.toLocaleString()} active)`}>
+        {data.learners.pages.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr className="text-left text-muted-fg"><th className="py-1.5 pr-3 font-medium">Page</th><th className="px-3 text-right font-medium">Learners</th><th className="px-3 text-right font-medium">Views</th><th className="pl-3 text-right font-medium">Avg. minutes</th></tr></thead>
+              <tbody>{data.learners.pages.map((p) => <tr key={p.path} className="border-t border-border"><td className="max-w-[18rem] truncate py-1.5 pr-3 font-mono text-xs">{p.path}</td><td className="px-3 text-right tabular-nums">{p.learners}</td><td className="px-3 text-right tabular-nums">{p.views}</td><td className="pl-3 text-right tabular-nums">{p.avgMinutes}</td></tr>)}</tbody>
+            </table>
+          </div>
+        ) : <p className="text-sm text-muted-fg">No data yet.</p>}
+        <p className="mt-3 text-xs text-muted-fg">Average minutes count only time the page was on screen. A busy page with very short visits can mean learners are stuck or leaving.</p>
+      </Section>
+      <p className="text-xs text-muted-fg">Visitor counts are anonymous: no cookies, no IP addresses stored, and visitor ids change every day. Learner activity is linked to accounts, as the privacy policy says. Both are kept for 400 days.</p>
     </div>
   );
 }

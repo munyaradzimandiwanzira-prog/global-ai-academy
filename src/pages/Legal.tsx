@@ -2,7 +2,7 @@ import { SITE } from '@shared/config';
 import { Markdown } from '@/components/Markdown';
 
 const PRIVACY = `
-_Last updated: November 2026. Written to follow Zimbabwe’s Cyber and Data Protection Act [Chapter 12:07] and Statutory Instrument 155 of 2024 — have it reviewed by a legal practitioner before relying on it._
+_Last updated: December 2026. Written to follow Zimbabwe’s Cyber and Data Protection Act [Chapter 12:07] and Statutory Instrument 155 of 2024 — have it reviewed by a legal practitioner before relying on it._
 
 ## Who we are
 ${SITE.name} is the data controller for your account. Contact: ${SITE.contact.email} · ${SITE.contact.address}.
@@ -18,11 +18,12 @@ ${SITE.name} is the data controller for your account. Contact: ${SITE.contact.em
 - **Courses from your teachers:** which lessons you finish and your quick-check answers and scores, visible to the teacher who made the course.
 - **Teacher earnings:** when a learner linked to a teacher pays for a plan, part of the payment is credited to that teacher. We record which payment it came from.
 - **Security data:** when and from which browser you signed in, so you can see and sign out your devices, and a log of security events (for example a failed sign-in).
-- **Page counts:** we count which pages are visited, where visitors came from (the referring site), the country, and the type of device. We use no tracking cookies and store no IP addresses; a random id that lasts only for your browser tab is stored as a one-day hash, so visits can’t be linked from day to day. We skip this entirely if your browser sends Do Not Track or Global Privacy Control.
+- **Page counts:** we count which pages are visited, where visitors came from (the referring site), the country, and the type of device. We use no tracking cookies and store no IP addresses; a random id that lasts only for your browser tab is stored as a one-day hash, so visits can’t be linked from day to day. We also count how often the “create a free account” screen is shown on each page and how many accounts are created from it.
+- **How you use the platform (signed-in learners):** for each day, which pages of Global AI Academy you open, how many times, and how long each was open on screen. We use it to see which lessons help, where learners get stuck and which pages need improving, and to make Zuva’s suggestions fit you. It stays inside Global AI Academy: we never sell it, never use it for advertising, use no third-party trackers, and teachers and parents don’t see it. It is kept for about 13 months, is included when you download your data, and is deleted with your account. We record none of this if your browser sends Global Privacy Control or Do Not Track.
 - **Payments:** handled by Paynow Zimbabwe. We store the plan, amount, status and reference — never your card number or PIN.
 
 ## Why we use it
-To run your account and save your progress (our contract with you), issue and verify certificates, let your teachers support you, keep the service safe from abuse (our legitimate interest — for example rate limits and bot checks), and meet legal duties such as keeping payment records.
+To run your account and save your progress (our contract with you), issue and verify certificates, let your teachers support you, understand how the platform is used so we can improve lessons and tools (our legitimate interest, and what you agree to at sign-up), keep the service safe from abuse (our legitimate interest — for example rate limits and bot checks), and meet legal duties such as keeping payment records.
 
 ## Who helps us
 We use a few trusted processors, each only for its job: **Cloudflare** (hosting, database, security), **OpenAI** (AI hints, tutor and pre-marking — only the code and question you send; in the English course also short voice recordings to turn into text, and words to read aloud or draw), **Brevo** (account emails), **Paynow** (payments). When you choose a password, we check it against known data breaches by sending only the first 5 characters of a one-way hash to Have I Been Pwned — never the password itself. Some processors are outside Zimbabwe; we only use providers with strong security commitments.

@@ -205,3 +205,14 @@ Everything Zuva reads aloud (Kids Zone, lesson tutor, English and Maths courses,
 - **Cost:** about 2.5¢ per minute of new audio; every clip is cached in D1 by model, voice, accent, pace and text, so repeats cost nothing. `ESL_TTS_DAILY_LIMIT` (default 3000 new clips a day) caps spending; past it the device's own voice reads instead.
 - **Settings:** `ESL_TTS_REALTIME_MODEL` overrides the model; `ESL_TTS_ENGINE=speech` forces the old endpoint (only useful before the shutdown date).
 - **Tests:** `tests/voice.test.ts`, and `node tests/e2e-voice.mjs` against `scripts/dev-mock.sh` (the OpenAI mock speaks the Realtime protocol).
+
+## Sign-up wall and learner activity
+
+Learning areas need a free account. Signed-out visitors see a short "Create a free account to continue" screen in place of the page (`src/components/layout/SignupWall.tsx`), which explains why, and they return to the same page after signing up or in.
+
+- **Open without an account:** home, pricing, about, teachers, careers, Cambridge overview, Kids Zone stage map, contact, legal pages, certificate checks, parents' report links, teacher invite links, sign-in and sign-up.
+- **Behind the wall:** tutorials and lessons, exercises, quizzes, challenges, references, Graph Lab, playground and online editors, shared projects, leaderboard, the English and Maths courses, and the Kids Zone games.
+- **Learner activity** (`learner_page_activity`): for signed-in learners, pages opened per day, views and on-screen time. It is disclosed at sign-up and in the privacy policy, included in the data download, deleted with the account, and kept for 400 days. Browsers sending Global Privacy Control or Do Not Track send nothing.
+- **Wall results** (`signup_wall`): anonymous counts of how often the wall was shown on each page and how many accounts it produced.
+- **Where to see it:** Admin → Traffic.
+- **Tests:** `node tests/e2e-signup-wall.mjs`.

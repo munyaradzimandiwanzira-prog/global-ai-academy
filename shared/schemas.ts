@@ -26,6 +26,8 @@ export const signupSchema = z.object({
   // Consent record (Cyber and Data Protection Act): terms + privacy, and a guardian's agreement for under-18s.
   acceptTerms: z.literal(true, { error: 'Please agree to the terms and privacy policy to continue' }),
   turnstileToken,
+  /** The page that asked them to sign up (the sign-up wall), for counting which pages bring sign-ups. */
+  from: z.string().max(300).optional(),
 });
 
 export const loginSchema = z.object({ email, password: z.string().min(1, 'Enter your password').max(128), turnstileToken });
@@ -387,7 +389,15 @@ export const trafficSchema = z.object({
   p: z.string().max(300),
   r: z.string().max(500).optional().default(''),
   v: z.string().regex(/^[a-z0-9]{8,40}$/i),
+  /** Time the learner spent on the previous page (ms, visible time only) and which page it was. */
+  d: z.number().int().min(0).max(1_800_000).optional(),
+  dp: z.string().max(300).optional(),
+  /** The tab is closing: record the time on `dp` but don't count a new view. */
+  x: z.boolean().optional(),
 });
+
+/** The sign-up wall was shown on a page (once per page per tab session). */
+export const wallSchema = z.object({ p: z.string().max(300), v: z.string().regex(/^[a-z0-9]{8,40}$/i) });
 
 export const certificateRevokeSchema = z.object({ reason: z.string().trim().min(3).max(300) });
 /** A signed credential pasted or uploaded for checking (a VC-JWT is a few KB). */

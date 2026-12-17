@@ -3,6 +3,7 @@ import { Link, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { RequireAuth, RequireRole } from '@/components/layout/guards';
+import { RequireAccount } from '@/components/layout/SignupWall';
 import { usePageViews } from '@/lib/traffic';
 import { PageLoader } from '@/components/ui';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
@@ -137,31 +138,34 @@ export default function App() {
       <Routes>
         <Route element={<SiteLayout />}>
           <Route index element={<Home />} />
-          <Route path="tutorials" element={<Tutorials />} />
-          <Route path="learn/:trackId" element={<TrackPage />} />
-          <Route path="exercises" element={<Exercises />} />
-          <Route path="start" element={<StartPage />} />
-          <Route path="reference" element={<ReferenceIndex />} />
-          <Route path="reference/:refId" element={<ReferencePage />} />
-          <Route path="quiz" element={<QuizIndex />} />
-          <Route path="quiz/:trackId" element={<QuizPage />} />
-          <Route path="challenges" element={<ChallengesPage />} />
-          <Route path="lab" element={<GraphLabIndex />} />
-          <Route path="p/:slug" element={<SharedProjectPage />} />
+          {/* Learning areas need a free account: signed-out visitors see the sign-up wall. */}
+          <Route element={<RequireAccount />}>
+            <Route path="tutorials" element={<Tutorials />} />
+            <Route path="learn/:trackId" element={<TrackPage />} />
+            <Route path="exercises" element={<Exercises />} />
+            <Route path="start" element={<StartPage />} />
+            <Route path="reference" element={<ReferenceIndex />} />
+            <Route path="reference/:refId" element={<ReferencePage />} />
+            <Route path="quiz" element={<QuizIndex />} />
+            <Route path="quiz/:trackId" element={<QuizPage />} />
+            <Route path="challenges" element={<ChallengesPage />} />
+            <Route path="lab" element={<GraphLabIndex />} />
+            <Route path="p/:slug" element={<SharedProjectPage />} />
+            <Route path="leaderboard" element={<Leaderboard />} />
+            <Route path="cambridge/esl" element={<EslHome />} />
+            <Route path="cambridge/maths" element={<MathsHome />} />
+          </Route>
           <Route path="careers" element={<Careers />} />
           <Route path="careers/:careerId" element={<CareerDetail />} />
           <Route path="pricing" element={<Pricing />} />
           <Route path="teachers" element={<Teachers />} />
           <Route path="parents/report/:token" element={<ParentReport />} />
           <Route path="parents/unsubscribe/:token" element={<Unsubscribe />} />
-          <Route path="leaderboard" element={<Leaderboard />} />
           <Route path="join/:code" element={<JoinTeacher />} />
           <Route path="verify" element={<Verify />} />
           <Route path="verify/:id" element={<Verify />} />
           <Route path="contact" element={<Contact />} />
           <Route path="cambridge" element={<CambridgeHub />} />
-          <Route path="cambridge/esl" element={<EslHome />} />
-          <Route path="cambridge/maths" element={<MathsHome />} />
           <Route path="about" element={<About />} />
           <Route path="privacy" element={<Legal kind="privacy" />} />
           <Route path="terms" element={<Legal kind="terms" />} />
@@ -213,18 +217,23 @@ export default function App() {
         </Route>
 
         <Route element={<SiteLayout footer={false} />}>
-          <Route path="learn/:trackId/:lessonSlug" element={<LessonPage />} />
-          <Route path="playground" element={<PlaygroundPage />} />
-          <Route path="cambridge/esl/week/:week" element={<EslWeek />} />
-          <Route path="cambridge/maths/:unitId" element={<MathsUnitPage />} />
-          <Route path="compiler/:lang" element={<PlaygroundPage />} />
-          <Route path="lab/:scenarioId" element={<GraphLabScenario />} />
+          <Route element={<RequireAccount />}>
+            <Route path="learn/:trackId/:lessonSlug" element={<LessonPage />} />
+            <Route path="playground" element={<PlaygroundPage />} />
+            <Route path="cambridge/esl/week/:week" element={<EslWeek />} />
+            <Route path="cambridge/maths/:unitId" element={<MathsUnitPage />} />
+            <Route path="compiler/:lang" element={<PlaygroundPage />} />
+            <Route path="lab/:scenarioId" element={<GraphLabScenario />} />
+          </Route>
         </Route>
 
         <Route element={<BareLayout />}>
-          <Route path="kids" element={<KidsHome />} />
+          <Route element={<RequireAccount />}>
+            <Route path="kids" element={<KidsHome />} />
+            <Route path="kids/:game" element={<KidsGame />} />
+          </Route>
+          {/* The stage map is for parents and teachers deciding, so it stays open. */}
           <Route path="kids/curriculum" element={<KidsCurriculum />} />
-          <Route path="kids/:game" element={<KidsGame />} />
         </Route>
       </Routes>
     </>
