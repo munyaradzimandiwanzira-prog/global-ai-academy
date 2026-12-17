@@ -21,22 +21,49 @@ LIVE=""; [ "${1:-}" = "--live" ] && LIVE="--live"
 SITE="${SITE_URL:-https://skurulearning.com}"
 TAX_CODE="txcd_20060058" # Training Services - Self-study Web-based (eligible for Managed Payments)
 PY=/usr/bin/python3; command -v "$PY" >/dev/null || PY=python3
+# The Stripe CLI is often installed with `npm install -g` into a folder the shell doesn't search.
+export PATH="$PATH:$HOME/.npm-global/bin:/opt/homebrew/bin:/usr/local/bin"
+command -v stripe >/dev/null || { echo "The Stripe CLI isn't installed (https://docs.stripe.com/stripe-cli). Nothing was changed." >&2; exit 1; }
 json() { "$PY" -c "import json,sys; d=json.load(sys.stdin); print(eval(sys.argv[1]))" "$1"; }
 CARD_PLANS="${STRIPE_CARD_PLANS:-$([ -n "$LIVE" ] && echo plus || echo plus,academy)}"
 WITH_ACADEMY=""; case ",$CARD_PLANS," in *,academy,*) WITH_ACADEMY=1 ;; esac
 
+# Runs a Stripe CLI call. On failure, prints Stripe's own error message (never the key) and stops.
+ERR_FILE=$(mktemp); trap 'rm -f "$ERR_FILE"' EXIT
+stripe_or_stop() {
+  local out
+  if ! out=$("$@" 2>"$ERR_FILE"); then
+    # Never let the error report itself fail (set -e): every step here tolerates "no match".
+    local msg=""
+    msg=$(grep -o '"message": *"[^"]*"' "$ERR_FILE" 2>/dev/null | head -1 | sed 's/"message": *//' || true)
+    echo "Stripe CLI failed while running: $*" | sed -E 's/(sk|rk)_live_[A-Za-z0-9]+/\1_live_***/g' >&2
+    if [ -n "$msg" ]; then
+      echo "Stripe's message: $msg" >&2
+    else
+      echo "Its output was:" >&2
+      sed -E 's/(sk|rk)_live_[A-Za-z0-9]+/\1_live_***/g' "$ERR_FILE" | tail -8 >&2 || true
+    fi
+    echo "Stopped. Nothing after this step was changed." >&2
+    exit 1
+  fi
+  printf '%s' "$out"
+}
+
 if [ -n "$LIVE" ]; then
   # The key is read without echo, kept only in this process, and passed to the Stripe CLI per call.
-  printf "Paste your Stripe LIVE secret key (Developers > API keys; starts with sk_live_). It won't be shown: "
+  printf "Paste your Stripe LIVE secret key (Developers > API keys; starts with sk_live_ or rk_live_). It won't be shown: "
   IFS= read -rs STRIPE_LIVE_KEY; echo
+  STRIPE_LIVE_KEY=$(printf '%s' "$STRIPE_LIVE_KEY" | tr -d '[:space:]')
   case "$STRIPE_LIVE_KEY" in sk_live_*|rk_live_*) ;; *) echo "That doesn't look like a live key (sk_live_... or rk_live_...). Nothing was changed." >&2; exit 1 ;; esac
-  s() { stripe --api-key "$STRIPE_LIVE_KEY" "$@"; }
-  NAME=$(s get /v1/account 2>/dev/null | json "d.get('settings',{}).get('dashboard',{}).get('display_name') or d.get('business_profile',{}).get('name') or d.get('id')")
-  echo "Stripe account: $NAME (LIVE). Card plans: $CARD_PLANS"
+  s() { stripe_or_stop stripe --api-key "$STRIPE_LIVE_KEY" "$@"; }
+  # Check the key works before changing anything (listing products is something this script needs anyway).
+  s products list --limit 1 >/dev/null
+  NAME=$(stripe --api-key "$STRIPE_LIVE_KEY" get /v1/account 2>/dev/null | json "d.get('settings',{}).get('dashboard',{}).get('display_name') or d.get('business_profile',{}).get('name') or d.get('id')" 2>/dev/null || true)
+  echo "Key accepted. Stripe account: ${NAME:-skurulearning.com} (LIVE). Card plans: $CARD_PLANS"
   printf "Continue and set up live products, prices, portal and webhook? [y/N] "; read -r OK
   [ "$OK" = "y" ] || [ "$OK" = "Y" ] || { echo "Stopped. Nothing was changed."; exit 1; }
 else
-  s() { stripe "$@"; }
+  s() { stripe_or_stop stripe "$@"; }
   echo "Stripe account: $(stripe config --list 2>/dev/null | grep -m1 display_name | cut -d= -f2- | tr -d \"\' ) (test mode). Card plans: $CARD_PLANS"
 fi
 
