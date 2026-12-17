@@ -17,7 +17,7 @@ import { badRequest, conflict, forbidden, notFound, unavailable } from '../lib/e
 import { hit } from '../lib/ratelimit';
 import { appBase } from '../lib/urls';
 import {
-  ACTIVE_STATUSES, completeCheckout, handleStripeEvent, lookupKey, stripeClient, stripeOpenTo, stripeTestMode, webhookCrypto,
+  ACTIVE_STATUSES, completeCheckout, handleStripeEvent, lookupKey, stripeCardPlans, stripeClient, stripeOpenTo, stripeTestMode, webhookCrypto,
 } from '../lib/stripe';
 
 const billing = createRouter();
@@ -46,6 +46,9 @@ billing.post('/checkout', async (c) => {
   const user = requireUser(c);
   mayUseStripe(c, user);
   const input = await body(c, stripeCheckoutSchema);
+  if (!stripeCardPlans(c.env).includes(input.plan)) {
+    throw badRequest(`${PLANS[input.plan].name} can't be bought by card yet. Contact us and we'll set it up for you, or pay with EcoCash or OneMoney in Zimbabwe.`);
+  }
   const db = c.env.DB;
   const current = effectivePlan(user);
   if (PLAN_RANK[current] > PLAN_RANK[input.plan]) {

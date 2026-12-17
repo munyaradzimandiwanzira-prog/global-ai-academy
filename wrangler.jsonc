@@ -42,6 +42,9 @@
     "EMAIL_FROM": "Global AI Academy <admin@skurulearning.com>",
     // Brevo contact list "Newsletter" (folder "Global AI Academy"). Confirmed newsletter sign-ups are added to it.
     "BREVO_NEWSLETTER_LIST_ID": "6",
+    // Plans sold by card through Stripe. Managed Payments covers self-study training only, so Academy
+    // (live classes) is left out until its tax set-up is decided.
+    "STRIPE_CARD_PLANS": "plus",
     "JUDGE0_URL": ""
   }
   // Secrets (set with `npx wrangler secret put NAME`, or in .dev.vars locally):

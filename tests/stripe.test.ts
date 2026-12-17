@@ -3,7 +3,7 @@ import type Stripe from 'stripe';
 import { createD1 } from './helpers/d1';
 import {
   accessFromSubscription, completeCheckout, handleStripeEvent, parseLookupKey, periodEndOf, planOfSubscription,
-  recordPaidInvoice, RENEWAL_GRACE_MS, stripeOpenTo, syncSubscription,
+  recordPaidInvoice, RENEWAL_GRACE_MS, stripeCardPlans, stripeOpenTo, syncSubscription,
 } from '../worker/lib/stripe';
 
 const NOW = Date.parse('2026-12-10T00:00:00.000Z');
@@ -63,6 +63,12 @@ describe('who sees card checkout', () => {
     expect(stripeOpenTo(env({ STRIPE_SECRET_KEY: 'sk_live_abc' }))).toBe('everyone');
     expect(stripeOpenTo(env({ STRIPE_SECRET_KEY: 'sk_live_abc', STRIPE_CHECKOUT: 'admins' }))).toBe('admins');
     expect(stripeOpenTo(env({ STRIPE_SECRET_KEY: 'sk_live_abc', STRIPE_CHECKOUT: 'off' }))).toBe('nobody');
+  });
+  it('sells only the plans listed for card (Academy waits while Plus is live)', () => {
+    expect(stripeCardPlans(env({}))).toEqual(['plus', 'academy']);
+    expect(stripeCardPlans(env({ STRIPE_CARD_PLANS: 'plus' }))).toEqual(['plus']);
+    expect(stripeCardPlans(env({ STRIPE_CARD_PLANS: ' Academy , plus ' }))).toEqual(['plus', 'academy']);
+    expect(stripeCardPlans(env({ STRIPE_CARD_PLANS: 'premium' }))).toEqual([]);
   });
 });
 

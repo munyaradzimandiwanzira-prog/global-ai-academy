@@ -10,7 +10,7 @@ import { badRequest, conflict, notFound, unavailable } from '../lib/errors';
 import { initiatePayment, parseFormEncoded, pollPayment, verifyPaynowHash, PAID_STATUSES, FAILED_STATUSES } from '../lib/paynow';
 import { hit } from '../lib/ratelimit';
 import { creditCommission, notify } from '../lib/teaching';
-import { stripeOpenTo, stripeTestMode } from '../lib/stripe';
+import { stripeCardPlans, stripeOpenTo, stripeTestMode } from '../lib/stripe';
 
 const payments = createRouter();
 
@@ -24,7 +24,7 @@ payments.get('/config', (c) => {
   const open = stripeOpenTo(c.env);
   const stripe = open === 'everyone' || (open === 'admins' && c.get('user')?.role === 'admin');
   const paynow = !!(c.env.PAYNOW_INTEGRATION_ID && c.env.PAYNOW_INTEGRATION_KEY);
-  return c.json({ paynow, stripe, stripeTest: stripe && stripeTestMode(c.env), provider: country === 'ZW' || !stripe ? 'paynow' : 'stripe', country: country || null });
+  return c.json({ paynow, stripe, stripeTest: stripe && stripeTestMode(c.env), cardPlans: stripe ? stripeCardPlans(c.env) : [], provider: country === 'ZW' || !stripe ? 'paynow' : 'stripe', country: country || null });
 });
 
 export interface PaymentRow {

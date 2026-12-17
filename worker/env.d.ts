@@ -44,6 +44,8 @@ interface Env {
   STRIPE_WEBHOOK_SECRET?: string;
   /** "off" hides Stripe checkout; "admins" limits it to admins. Unset = everyone once the key is live. */
   STRIPE_CHECKOUT?: string;
+  /** Plans sold by card, comma-separated (e.g. "plus"). Unset = all paid plans. */
+  STRIPE_CARD_PLANS?: string;
   /** "off" turns Managed Payments off (then Stripe Tax and your own registrations apply). */
   STRIPE_MANAGED_PAYMENTS?: string;
   /** Customer-portal configuration id (bpc_…), set by scripts/stripe-setup.sh. */

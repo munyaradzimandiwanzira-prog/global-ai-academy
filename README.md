@@ -235,3 +235,12 @@ Learning areas need a free account. Signed-out visitors see a short "Create a fr
   3. They are added to the Brevo list `BREVO_NEWSLETTER_LIST_ID`. Until that list is set, confirmed sign-ups wait in D1 and are added later.
   - Brevo handles unsubscribes. Account deletion removes the sign-up.
 - **Tests:** `node tests/e2e-catalog.mjs`.
+
+### Going live with Stripe
+
+1. Run `bash scripts/stripe-setup.sh --live` on a machine that's logged in to Wrangler.
+   - It asks for the live secret key in a hidden prompt.
+   - It creates the live "Global AI Academy Plus" product and prices, the billing portal and the webhook.
+   - It saves `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `STRIPE_PORTAL_CONFIGURATION` to Cloudflare.
+2. Card checkout opens to everyone once a live key is in place.
+3. Academy (live classes) is not eligible for Managed Payments, so `STRIPE_CARD_PLANS` is `plus` in `wrangler.jsonc`. Academy buyers outside Zimbabwe are asked to contact us.

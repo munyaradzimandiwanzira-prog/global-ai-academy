@@ -48,6 +48,18 @@ export function stripeOpenTo(env: Env): 'everyone' | 'admins' | 'nobody' {
   return 'everyone';
 }
 
+/**
+ * Plans that can be bought by card. Managed Payments only covers self-study training, so Academy
+ * (live classes) stays off card checkout in production until its tax set-up is decided:
+ * STRIPE_CARD_PLANS="plus". Unset means every paid plan (sandbox and tests).
+ */
+export function stripeCardPlans(env: Env): ('plus' | 'academy')[] {
+  const all = ['plus', 'academy'] as const;
+  if (!env.STRIPE_CARD_PLANS?.trim()) return [...all];
+  const wanted = new Set(env.STRIPE_CARD_PLANS.split(',').map((x) => x.trim().toLowerCase()));
+  return all.filter((p) => wanted.has(p));
+}
+
 export function stripeClient(env: Env): Stripe {
   if (!env.STRIPE_SECRET_KEY) throw unavailable('Card payments are being set up. Please try again soon.');
   const base = env.STRIPE_API_BASE ? new URL(env.STRIPE_API_BASE) : null; // tests point this at a local mock
