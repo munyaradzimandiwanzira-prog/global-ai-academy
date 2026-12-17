@@ -30,9 +30,17 @@ ERR_FILE=$(mktemp); trap 'rm -f "$ERR_FILE"' EXIT
 stripe_or_stop() {
   local out
   if ! out=$("$@" 2>"$ERR_FILE"); then
-    local msg; msg=$(grep -o '"message": *"[^"]*"' "$ERR_FILE" | head -1 | sed 's/"message": *//')
-    echo "Stripe refused the request: ${msg:-$(tail -1 "$ERR_FILE")}" >&2
-    echo "Stopped." >&2
+    # Never let the error report itself fail (set -e): every step here tolerates "no match".
+    local msg=""
+    msg=$(grep -o '"message": *"[^"]*"' "$ERR_FILE" 2>/dev/null | head -1 | sed 's/"message": *//' || true)
+    echo "Stripe CLI failed while running: $*" | sed -E 's/(sk|rk)_live_[A-Za-z0-9]+/\1_live_***/g' >&2
+    if [ -n "$msg" ]; then
+      echo "Stripe's message: $msg" >&2
+    else
+      echo "Its output was:" >&2
+      sed -E 's/(sk|rk)_live_[A-Za-z0-9]+/\1_live_***/g' "$ERR_FILE" | tail -8 >&2 || true
+    fi
+    echo "Stopped. Nothing after this step was changed." >&2
     exit 1
   fi
   printf '%s' "$out"
