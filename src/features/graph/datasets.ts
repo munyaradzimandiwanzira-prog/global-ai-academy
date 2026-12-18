@@ -229,7 +229,100 @@ CREATE (s2)-[:HAS_TRACE]->(st1), (s2)-[:HAS_TRACE]->(st2), (st1)-[:CALLED]->(too
 `,
 };
 
-export const DATASETS: Dataset[] = [skuru, supply, fraud, transit, kg, memory];
+/**
+ * Three layers in one graph, so a single query can use all of them:
+ *   taxonomy  (:Concept)-[:BROADER]->(:Concept)              where a subject sits
+ *   ontology  (:Class)-[:SUBCLASS_OF]->(:Class), (:RelDef)    what things are and which links are allowed
+ *   data      (:Course), (:Learner), (:Teacher), (:Certificate) the real facts
+ * One fact breaks the ontology on purpose (a learner who TEACHES), for the validation lesson.
+ */
+const ontology: Dataset = {
+  id: 'ontology',
+  title: 'Course catalogue knowledge graph',
+  blurb: 'A subject taxonomy, a small ontology of classes and allowed relationships, and the courses, learners and certificates they describe.',
+  schema: [
+    '(:Concept {name, alt})-[:BROADER]->(:Concept)',
+    '(:Class {name})-[:SUBCLASS_OF]->(:Class)',
+    '(:RelDef {name, transitive})-[:DOMAIN]->(:Class), (:RelDef)-[:RANGE]->(:Class)',
+    '(:Course {code, title, level, lessons})-[:ABOUT]->(:Concept), (:Course)-[:REQUIRES]->(:Course)',
+    '(:Learner {name})-[:ENROLLED_IN {progress}]->(:Course), (:Teacher {name})-[:TEACHES]->(:Course)',
+    '(:Learner)-[:EARNED {year}]->(:Certificate {id})-[:CERTIFIES]->(:Course)',
+  ],
+  script: `
+CREATE (computing:Concept {name: 'Computing', alt: []}),
+       (prog:Concept {name: 'Programming', alt: ['Coding']}),
+       (python:Concept {name: 'Python', alt: []}),
+       (js:Concept {name: 'JavaScript', alt: ['JS']}),
+       (data:Concept {name: 'Data', alt: []}),
+       (dbs:Concept {name: 'Databases', alt: ['DB']}),
+       (sqldb:Concept {name: 'SQL databases', alt: ['Relational databases']}),
+       (graphdb:Concept {name: 'Graph databases', alt: []}),
+       (ai:Concept {name: 'Artificial intelligence', alt: ['AI']}),
+       (ml:Concept {name: 'Machine learning', alt: ['ML']}),
+       (dl:Concept {name: 'Deep learning', alt: ['DL', 'Neural networks']}),
+       (genai:Concept {name: 'Generative AI', alt: ['GenAI']}),
+       (rag:Concept {name: 'RAG', alt: ['Retrieval-augmented generation']}),
+       (kgs:Concept {name: 'Knowledge graphs', alt: ['KG']}),
+       (langs:Concept {name: 'Languages', alt: []}),
+       (english:Concept {name: 'English', alt: ['ESL']}),
+       (maths:Concept {name: 'Mathematics', alt: ['Maths', 'Math']}),
+       (algebra:Concept {name: 'Algebra', alt: []})
+CREATE (prog)-[:BROADER]->(computing), (python)-[:BROADER]->(prog), (js)-[:BROADER]->(prog),
+       (data)-[:BROADER]->(computing), (dbs)-[:BROADER]->(data), (sqldb)-[:BROADER]->(dbs), (graphdb)-[:BROADER]->(dbs),
+       (ai)-[:BROADER]->(computing), (ml)-[:BROADER]->(ai), (dl)-[:BROADER]->(ml), (genai)-[:BROADER]->(ai), (rag)-[:BROADER]->(genai),
+       (kgs)-[:BROADER]->(graphdb), (kgs)-[:BROADER]->(ai),
+       (english)-[:BROADER]->(langs), (algebra)-[:BROADER]->(maths)
+CREATE (thing:Class {name: 'Thing'}), (person:Class {name: 'Person'}), (learner:Class {name: 'Learner'}),
+       (teacher:Class {name: 'Teacher'}), (resource:Class {name: 'LearningResource'}), (course:Class {name: 'Course'}),
+       (credential:Class {name: 'Credential'}), (cert:Class {name: 'Certificate'}), (concept:Class {name: 'Concept'})
+CREATE (person)-[:SUBCLASS_OF]->(thing), (learner)-[:SUBCLASS_OF]->(person), (teacher)-[:SUBCLASS_OF]->(person),
+       (resource)-[:SUBCLASS_OF]->(thing), (course)-[:SUBCLASS_OF]->(resource),
+       (credential)-[:SUBCLASS_OF]->(thing), (cert)-[:SUBCLASS_OF]->(credential), (concept)-[:SUBCLASS_OF]->(thing)
+CREATE (r1:RelDef {name: 'TEACHES', transitive: false}), (r2:RelDef {name: 'ENROLLED_IN', transitive: false}),
+       (r3:RelDef {name: 'REQUIRES', transitive: true}), (r4:RelDef {name: 'ABOUT', transitive: false}),
+       (r5:RelDef {name: 'EARNED', transitive: false}), (r6:RelDef {name: 'CERTIFIES', transitive: false})
+CREATE (r1)-[:DOMAIN]->(teacher), (r1)-[:RANGE]->(course), (r2)-[:DOMAIN]->(learner), (r2)-[:RANGE]->(course),
+       (r3)-[:DOMAIN]->(course), (r3)-[:RANGE]->(course), (r4)-[:DOMAIN]->(course), (r4)-[:RANGE]->(concept),
+       (r5)-[:DOMAIN]->(learner), (r5)-[:RANGE]->(credential), (r6)-[:DOMAIN]->(cert), (r6)-[:RANGE]->(course)
+CREATE (py101:Course {code: 'PY101', title: 'Python Basics', level: 'beginner', lessons: 12}),
+       (js101:Course {code: 'JS101', title: 'JavaScript Basics', level: 'beginner', lessons: 10}),
+       (sql101:Course {code: 'SQL101', title: 'SQL for Data', level: 'beginner', lessons: 9}),
+       (db220:Course {code: 'DB220', title: 'Graph Databases', level: 'intermediate', lessons: 14}),
+       (ma100:Course {code: 'MA100', title: 'Algebra 1', level: 'beginner', lessons: 8}),
+       (ml201:Course {code: 'ML201', title: 'Machine Learning', level: 'intermediate', lessons: 16}),
+       (dl301:Course {code: 'DL301', title: 'Deep Learning', level: 'advanced', lessons: 12}),
+       (ai301:Course {code: 'AI301', title: 'RAG Systems', level: 'advanced', lessons: 10}),
+       (kg310:Course {code: 'KG310', title: 'Knowledge Graphs for AI', level: 'advanced', lessons: 11}),
+       (en100:Course {code: 'EN100', title: 'English Foundations', level: 'beginner', lessons: 20})
+CREATE (py101)-[:ABOUT]->(python), (js101)-[:ABOUT]->(js), (sql101)-[:ABOUT]->(sqldb), (db220)-[:ABOUT]->(graphdb),
+       (ma100)-[:ABOUT]->(algebra), (ml201)-[:ABOUT]->(ml), (dl301)-[:ABOUT]->(dl), (ai301)-[:ABOUT]->(rag),
+       (kg310)-[:ABOUT]->(kgs), (en100)-[:ABOUT]->(english)
+CREATE (ml201)-[:REQUIRES]->(py101), (ml201)-[:REQUIRES]->(ma100), (dl301)-[:REQUIRES]->(ml201),
+       (ai301)-[:REQUIRES]->(ml201), (ai301)-[:REQUIRES]->(db220), (db220)-[:REQUIRES]->(sql101),
+       (kg310)-[:REQUIRES]->(db220), (kg310)-[:REQUIRES]->(ai301)
+CREATE (chikore:Teacher {name: 'Mr Chikore'}), (ncube:Teacher {name: 'Ms Ncube'}), (moyo:Teacher {name: 'Dr Moyo'})
+CREATE (chikore)-[:TEACHES]->(py101), (chikore)-[:TEACHES]->(js101), (chikore)-[:TEACHES]->(ma100),
+       (ncube)-[:TEACHES]->(sql101), (ncube)-[:TEACHES]->(db220), (ncube)-[:TEACHES]->(kg310),
+       (moyo)-[:TEACHES]->(ml201), (moyo)-[:TEACHES]->(dl301), (moyo)-[:TEACHES]->(ai301)
+CREATE (tendai:Learner {name: 'Tendai'}), (rudo:Learner {name: 'Rudo'}), (farai:Learner {name: 'Farai'}),
+       (nyasha:Learner {name: 'Nyasha'}), (chipo:Learner {name: 'Chipo'})
+CREATE (tendai)-[:ENROLLED_IN {progress: 100}]->(py101), (tendai)-[:ENROLLED_IN {progress: 100}]->(ma100),
+       (tendai)-[:ENROLLED_IN {progress: 40}]->(ml201),
+       (rudo)-[:ENROLLED_IN {progress: 100}]->(py101), (rudo)-[:ENROLLED_IN {progress: 100}]->(ma100),
+       (rudo)-[:ENROLLED_IN {progress: 100}]->(ml201), (rudo)-[:ENROLLED_IN {progress: 60}]->(ai301),
+       (farai)-[:ENROLLED_IN {progress: 30}]->(js101),
+       (nyasha)-[:ENROLLED_IN {progress: 100}]->(sql101), (nyasha)-[:ENROLLED_IN {progress: 70}]->(db220),
+       (chipo)-[:ENROLLED_IN {progress: 100}]->(en100)
+CREATE (c1:Certificate {id: 'C-001'}), (c2:Certificate {id: 'C-002'}), (c3:Certificate {id: 'C-003'}), (c4:Certificate {id: 'C-004'})
+CREATE (tendai)-[:EARNED {year: 2026}]->(c1), (c1)-[:CERTIFIES]->(py101),
+       (rudo)-[:EARNED {year: 2025}]->(c2), (c2)-[:CERTIFIES]->(py101),
+       (rudo)-[:EARNED {year: 2026}]->(c3), (c3)-[:CERTIFIES]->(ml201),
+       (nyasha)-[:EARNED {year: 2026}]->(c4), (c4)-[:CERTIFIES]->(sql101)
+CREATE (farai)-[:TEACHES]->(js101)
+`,
+};
+
+export const DATASETS: Dataset[] = [skuru, supply, fraud, transit, kg, memory, ontology];
 const byId = new Map(DATASETS.map((d) => [d.id, d]));
 export const getDataset = (id: string) => byId.get(id);
 

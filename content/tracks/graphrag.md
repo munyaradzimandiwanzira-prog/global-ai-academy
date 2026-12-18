@@ -214,6 +214,8 @@ Split on headings and paragraphs, keep chunks around 200–500 tokens with a sma
 
 Ask the model to extract **only** the entity and relationship types you care about, as **structured output** validated by a schema. An open-ended "extract everything" produces a messy, inconsistent graph.
 
+That list of allowed types is a small **ontology**: the kinds of things in your domain, the relationships between them, and which kind may sit at each end of a relationship (its **domain** and **range**). Write it once and use it twice: to build the structured-output schema, and to **reject** extracted facts that break it, such as a `Role` that `APPROVES` a `Team`. The Neo4j track's lessons on taxonomies and ontologies show both steps with runnable code.
+
 ```python
 from pydantic import BaseModel
 from typing import Literal
