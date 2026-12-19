@@ -75,6 +75,8 @@ export const THUMBS: Record<string, { label: string; glyph: Glyph }> = {
   'cambridge-maths': { label: 'Primary Maths', glyph: 'plusminus' },
   'kids-zone': { label: 'Kids Zone', glyph: 'play' },
   'graph-lab': { label: 'Graph Lab', glyph: 'briefcase' },
+  mandarin: { label: 'Mandarin 中文', glyph: 'speech' },
+  'english-zh': { label: '学英语 English', glyph: 'speech' },
 };
 
 /** The thumbnail for a course; unknown ids fall back to the title and a code icon. */

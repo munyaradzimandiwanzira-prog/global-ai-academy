@@ -52,19 +52,19 @@ export function stopSpeaking() {
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
 }
 
-export type VoiceLang = 'en' | 'pt-MZ';
+export type VoiceLang = 'en' | 'pt-MZ' | 'zh-CN';
 
 function browserSay(text: string, accent: Accent, pace: Pace, voiceLang: VoiceLang = 'en'): Promise<void> {
   return new Promise((resolve) => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return resolve();
     const u = new SpeechSynthesisUtterance(text);
     // Devices rarely have a Mozambican voice; European Portuguese is the closest standard.
-    const lang = voiceLang === 'pt-MZ' ? 'pt-PT' : accent === 'us' ? 'en-US' : 'en-GB';
+    const lang = voiceLang === 'pt-MZ' ? 'pt-PT' : voiceLang === 'zh-CN' ? 'zh-CN' : accent === 'us' ? 'en-US' : 'en-GB';
     u.lang = lang;
     u.rate = pace === 'early' || pace === 'word' ? 0.8 : pace === 'primary' ? 0.92 : 1;
     u.pitch = pace === 'early' ? 1.2 : 1.05;
     const voices = window.speechSynthesis.getVoices();
-    const v = voices.find((x) => x.lang === lang && /female|samantha|serena|libby|sonia|jenny|aria|google/i.test(x.name)) ?? voices.find((x) => x.lang === lang) ?? voices.find((x) => x.lang.startsWith(voiceLang === 'pt-MZ' ? 'pt' : 'en'));
+    const v = voices.find((x) => x.lang === lang && /female|samantha|serena|libby|sonia|jenny|aria|google/i.test(x.name)) ?? voices.find((x) => x.lang === lang) ?? voices.find((x) => x.lang.startsWith(voiceLang === 'pt-MZ' ? 'pt' : voiceLang === 'zh-CN' ? 'zh' : 'en'));
     if (v) u.voice = v;
     u.onend = () => resolve();
     u.onerror = () => resolve();

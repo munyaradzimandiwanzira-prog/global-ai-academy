@@ -65,6 +65,10 @@ const KidsCurriculum = lazy(() => import('@/features/kids/KidsCurriculum'));
 const CambridgeHub = lazy(() => import('@/pages/cambridge/CambridgeHub'));
 const EslHome = lazy(() => import('@/pages/cambridge/EslHome'));
 const EslWeek = lazy(() => import('@/pages/cambridge/EslWeek'));
+const LanguagesHome = lazy(() => import('@/pages/languages/LanguagesHome'));
+const LangCoursePage = lazy(() => import('@/pages/languages/LangCoursePage'));
+const LangLessonPage = lazy(() => import('@/pages/languages/LangLessonPage'));
+const LangTalkPage = lazy(() => import('@/pages/languages/LangTalkPage'));
 const MathsHome = lazy(() => import('@/pages/cambridge/MathsHome'));
 const MathsUnitPage = lazy(() => import('@/pages/cambridge/MathsUnit'));
 const Contact = lazy(() => import('@/pages/Contact'));
@@ -156,6 +160,9 @@ export default function App() {
             <Route path="leaderboard" element={<Leaderboard />} />
             <Route path="cambridge/esl" element={<EslHome />} />
             <Route path="cambridge/maths" element={<MathsHome />} />
+            <Route path="languages" element={<LanguagesHome />} />
+            <Route path="languages/:course" element={<LangCoursePage />} />
+            <Route path="languages/:course/talk/:unit" element={<LangTalkPage />} />
           </Route>
           <Route path="courses" element={<Courses />} />
           <Route path="newsletter/confirm" element={<NewsletterConfirm />} />
@@ -226,6 +233,8 @@ export default function App() {
             <Route path="playground" element={<PlaygroundPage />} />
             <Route path="cambridge/esl/week/:week" element={<EslWeek />} />
             <Route path="cambridge/maths/:unitId" element={<MathsUnitPage />} />
+            <Route path="languages/:course/lesson/:lessonId" element={<LangLessonPage />} />
+            <Route path="languages/:course/practice" element={<LangLessonPage practice />} />
             <Route path="compiler/:lang" element={<PlaygroundPage />} />
             <Route path="lab/:scenarioId" element={<GraphLabScenario />} />
           </Route>

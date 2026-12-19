@@ -118,6 +118,7 @@ export function CategoryBar() {
             {aiml && trigger(aiml)}
             {trigger({ id: 'cambridge', label: 'Cambridge' })}
             {rest.filter((m) => m.id !== 'cambridge').map(trigger)}
+            <Link to="/languages" lang="en" className={link(path.startsWith('/languages'))} aria-current={path.startsWith('/languages') ? 'page' : undefined} onPointerEnter={hoverOpen(null)}>Chinese ⇄ English</Link>
             <Link to="/kids" className={link(current === 'kids')} aria-current={current === 'kids' ? 'page' : undefined} onPointerEnter={hoverOpen(null)}>Kids Zone</Link>
             <Link to="/start" className={link(current === 'start')} aria-current={current === 'start' ? 'page' : undefined} onPointerEnter={hoverOpen(null)}>Start here</Link>
             <Link to="/courses" className={cn(link(path === '/courses'), 'ml-auto gap-1.5')} onPointerEnter={hoverOpen(null)}>

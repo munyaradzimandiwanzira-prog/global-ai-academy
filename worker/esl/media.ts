@@ -47,8 +47,15 @@ const PACE: Record<EslTier | 'word', string> = {
   word: 'Say this single word or short phrase very clearly, once, as a teacher modelling pronunciation for a learner, with a tiny pause before it.',
 };
 
-export type VoiceLang = 'en' | 'pt-MZ';
+export type VoiceLang = 'en' | 'pt-MZ' | 'zh-CN';
 const PT_VOICE = 'Speak in clear, warm European Portuguese as spoken by a teacher in Mozambique (Maputo): standard pronunciation, never Brazilian.';
+const ZH_PACE: Record<EslTier | 'word', string> = {
+  early: 'Speak very slowly and warmly for a small child, with clear pauses between words.',
+  primary: 'Speak slowly and clearly for a beginner, word by word, without sounding robotic.',
+  secondary: 'Speak clearly at a natural, slightly slow pace for an adult beginner.',
+  word: 'Say this single word or short phrase very clearly, once, with a tiny pause before it, as a teacher modelling the tones.',
+};
+const ZH_VOICE = 'Speak in clear standard Mandarin Chinese (Putonghua) as a patient teacher from Beijing, with accurate, slightly emphasised tones and natural tone changes (sandhi). Use a neutral standard accent, not Taiwanese or Cantonese.';
 
 /** A clip is identified by everything that changes the sound: model, voice, accent or language, pace and text. */
 export async function ttsKey(text: string, accent: Accent, pace: EslTier | 'word', env: Env, lang: VoiceLang = 'en', voice: ZuvaVoice = DEFAULT_VOICE) {
@@ -66,7 +73,8 @@ export async function tts(env: Env, text: string, accent: Accent, pace: EslTier 
   await hit(env.DB, 'esl:tts:global', Number(env.ESL_TTS_DAILY_LIMIT) || 3000, DAY, 'Zuva’s voice is resting for today. Your device will read it instead.');
   const m = await moderate(env, clean);
   if (m?.flagged) throw badRequest('Zuva won’t say that.');
-  const style = `${lang === 'pt-MZ' ? PT_VOICE : ACCENTS[accent]} ${PACE[pace]}${lang === 'pt-MZ' ? ' Never translate: read the Portuguese exactly as written.' : ''}`;
+  const voiceLine = lang === 'pt-MZ' ? PT_VOICE : lang === 'zh-CN' ? ZH_VOICE : ACCENTS[accent];
+  const style = `${voiceLine} ${lang === 'zh-CN' ? ZH_PACE[pace] : PACE[pace]}${lang === 'pt-MZ' ? ' Never translate: read the Portuguese exactly as written.' : lang === 'zh-CN' ? ' Never translate: read the Chinese exactly as written, in Mandarin.' : ''}`;
   const mp3 = await speakToMp3(env, { text: clean, voice, style });
   await store(env.DB, key, 'tts', 'audio/mpeg', mp3);
   return { mime: 'audio/mpeg', bytes: mp3.buffer.slice(mp3.byteOffset, mp3.byteOffset + mp3.byteLength) as ArrayBuffer, cached: false };

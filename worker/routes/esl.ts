@@ -257,7 +257,7 @@ esl.post('/gloss', async (c) => {
   return c.json({ en: english, ...out, reviewed: false });
 });
 
-const speakSchema = z.object({ text: z.string().trim().min(1).max(300), accent, pace: z.enum(['word', 'early', 'primary', 'secondary']), lang: z.enum(['en', 'pt-MZ']).default('en'), voice: z.enum(ZUVA_VOICES).default(DEFAULT_VOICE) });
+const speakSchema = z.object({ text: z.string().trim().min(1).max(300), accent, pace: z.enum(['word', 'early', 'primary', 'secondary']), lang: z.enum(['en', 'pt-MZ', 'zh-CN']).default('en'), voice: z.enum(ZUVA_VOICES).default(DEFAULT_VOICE) });
 
 esl.post('/speak', async (c) => {
   const s = await body(c, speakSchema);

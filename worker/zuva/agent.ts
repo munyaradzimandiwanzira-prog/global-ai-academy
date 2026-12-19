@@ -10,6 +10,7 @@
  *
  * The reply is sent as newline-delimited JSON events (see ZuvaEvent) so the UI can show progress.
  */
+import { langContextBlock, langSystemPrompt, type LangChatInput } from './lang';
 import type { Ctx } from '../app';
 import type { z } from 'zod';
 import type { zuvaChatSchema } from '@shared/schemas';
@@ -93,11 +94,13 @@ export function zuvaStream(c: Ctx, input: ChatInput, quota: { used: number; limi
   const teacherMode = input.mode === 'teacher';
   const eslMode = input.mode === 'esl';
   const mathsMode = input.mode === 'maths';
-  const agentName = teacherMode ? 'teacher' : eslMode ? 'esl' : mathsMode ? 'maths' : 'tutor';
+  const langMode = input.mode === 'lang';
+  const agentName = teacherMode ? 'teacher' : eslMode ? 'esl' : mathsMode ? 'maths' : langMode ? 'lang' : 'tutor';
   // English learners under 13 get the children's safety rules (input scrubbing, stricter moderation).
   // Maths covers Stages 1–6 (about ages 5–11): always the children's rules.
-  const eslChild = (eslMode && (eslBand(input.esl?.band)?.tier !== 'secondary')) || mathsMode;
-  const safetyMode = eslMode || mathsMode ? (eslChild ? 'kids' : 'learner') : input.mode;
+  // Language learners in kid mode get the children's rules too.
+  const eslChild = (eslMode && (eslBand(input.esl?.band)?.tier !== 'secondary')) || mathsMode || (langMode && input.lang?.mode === 'kid');
+  const safetyMode = eslMode || mathsMode || langMode ? (eslChild ? 'kids' : 'learner') : input.mode;
   const speakerTag = teacherMode ? 'teacher_message' : 'learner_message';
 
   const work = async () => {
@@ -140,16 +143,19 @@ export function zuvaStream(c: Ctx, input: ChatInput, quota: { used: number; limi
       const eslCtx = eslMode ? await loadEslContext(env.DB, user, { ...eslIn, support: eslIn.support }) : null;
       const mathsIn = input.maths ?? { stage: 1 };
       const mathsCtx = mathsMode ? await loadMathsContext(env.DB, user, { stage: mathsIn.stage as MathsStage, unitId: mathsIn.unitId, support: mathsIn.support, guest: mathsIn.guest }) : null;
+      const langIn: LangChatInput = input.lang ?? { course: 'zh-for-en', unit: 1, mode: 'adult' };
       const memoryText = memories.length ? `\n\nThings you remember about this learner (use naturally, don't recite):\n<memory>\n${memories.map((m) => `- ${asData(m)}`).join('\n')}\n</memory>` : '';
       const summaryText = thread?.summary ? `\n\nSummary of this conversation so far:\n<memory>\n${asData(thread.summary)}\n</memory>` : '';
       const messages: AgentMessage[] = [{
         role: 'system',
         content: eslCtx ? `${eslSystemPrompt(eslCtx.band, eslCtx.accent)}${memoryText}${summaryText}\n\nToday's date is ${new Date().toISOString().slice(0, 10)}.`
-          : mathsCtx ? `${mathsSystemPrompt(mathsCtx.stage)}${memoryText}${summaryText}\n\nToday's date is ${new Date().toISOString().slice(0, 10)}.` : systemPrompt(input.mode, learner, memories, thread?.summary, teacher),
+          : mathsCtx ? `${mathsSystemPrompt(mathsCtx.stage)}${memoryText}${summaryText}\n\nToday's date is ${new Date().toISOString().slice(0, 10)}.`
+          : langMode ? `${langSystemPrompt(langIn)}${memoryText}${summaryText}\n\nToday's date is ${new Date().toISOString().slice(0, 10)}.` : systemPrompt(input.mode, learner, memories, thread?.summary, teacher),
       }];
       if (eslCtx) messages.push({ role: 'system', content: `What you know right now (data):\n${eslContextBlock(eslCtx, { activityId: eslIn.activityId, kind: eslIn.kind, item: eslIn.item, heard: eslIn.heard, task: eslIn.task })}` });
+      if (langMode) messages.push({ role: 'system', content: `What you know right now (data):\n${langContextBlock(langIn)}` });
       if (mathsCtx) messages.push({ role: 'system', content: `What you know right now (data):\n${mathsContextBlock(mathsCtx, { activityId: mathsIn.activityId, kind: mathsIn.kind, item: mathsIn.item, task: mathsIn.task })}` });
-      const situation = eslMode || mathsMode ? '' : situationBlock(input);
+      const situation = eslMode || mathsMode || langMode ? '' : situationBlock(input);
       if (situation || verdict.note) messages.push({ role: 'system', content: [situation, verdict.note].filter(Boolean).join('\n') });
       for (const m of history) messages.push(m.role === 'user' ? { role: 'user', content: `<${speakerTag}>${asData(m.content)}</${speakerTag}>` } : { role: 'assistant', content: m.content });
       messages.push({ role: 'user', content: `<${speakerTag}>${asData(verdict.text)}</${speakerTag}>` });
@@ -172,7 +178,7 @@ export function zuvaStream(c: Ctx, input: ChatInput, quota: { used: number; limi
       }
       reply = await checkOutput(env, safetyMode, reply || 'Hmm, I’m not sure. Can you say that another way?');
       // Zuva never swears, whatever it was asked: a reply with a blocked word is replaced, not shown.
-      if ((eslMode || mathsMode) && hasBlockedWord(reply)) reply = 'Let’s keep our words kind and friendly. Shall we play the next game?';
+      if ((eslMode || mathsMode || langMode) && hasBlockedWord(reply)) reply = 'Let’s keep our words kind and friendly. Shall we play the next game?';
       emit({ t: 'text', text: reply });
       await save(verdict.text, reply);
       emit({ t: 'done', threadId: thread?.id, quota });
