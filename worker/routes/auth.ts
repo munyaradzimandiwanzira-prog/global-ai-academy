@@ -1,6 +1,6 @@
 import { createRouter, body, clientKey, requireUser } from '../app';
 import { appBase, isLocalRequest } from '../lib/urls';
-import { signupSchema, loginSchema, forgotSchema, resetSchema, verifySchema, changePasswordSchema, mfaVerifySchema } from '@shared/schemas';
+import { signupSchema, loginSchema, forgotSchema, resetSchema, verifySchema, changePasswordSchema, mfaVerifySchema, mfaResendSchema } from '@shared/schemas';
 import { hashPassword, verifyPassword, DUMMY_HASH, newId, randomToken, sha256Hex } from '../lib/crypto';
 import { createSession, destroySession, destroyAllSessions } from '../lib/session';
 import { audit, nowIso, toPublicUser, type UserRow } from '../lib/db';
@@ -9,7 +9,7 @@ import { hit } from '../lib/ratelimit';
 import { sendEmail, actionEmail, emailConfigured } from '../lib/email';
 import { assertPasswordNotBreached } from '../lib/password-policy';
 import { assertHuman, turnstileEnabled } from '../lib/turnstile';
-import { createChallenge, limitCodeAttempts, MFA_CHALLENGE_ATTEMPTS, verifySecondFactor } from '../lib/mfa';
+import { createChallenge, emailSignInCode, emailsSignInCode, limitCodeAttempts, MFA_CHALLENGE_ATTEMPTS, verifyEmailCode, verifySecondFactor } from '../lib/mfa';
 import { recordWallSignup } from './traffic';
 import { findInvite, inviteProblem, linkChosenTeachers, redeemInvite, tellAdminsAboutTeacherRequest } from '../lib/teaching';
 
@@ -114,7 +114,11 @@ auth.post('/login', async (c) => {
   if (await promoteIfAdmin(c.env, user)) user.role = 'admin';
   if (user.mfa_enabled_at) {
     // Password is right, but no session until the second step passes.
-    return c.json({ mfaRequired: true, challenge: await createChallenge(c.env.DB, user.id) });
+    const challenge = await createChallenge(c.env.DB, user.id);
+    // Admins also get the code by email at each sign-in (the app code still works).
+    const emailedTo = emailsSignInCode(user) ? await emailSignInCode(c, user, challenge) : null;
+    if (emailedTo) await audit(c.env.DB, user.id, 'auth.mfa_email_sent', user.id);
+    return c.json({ mfaRequired: true, challenge, emailedTo });
   }
   await createSession(c, user.id);
   await audit(c.env.DB, user.id, 'auth.login', user.id);
@@ -126,21 +130,35 @@ auth.post('/mfa/verify', async (c) => {
   const input = await body(c, mfaVerifySchema);
   const id = await sha256Hex(input.challenge);
   const expired = () => unauthorized('This sign-in has expired. Enter your email and password again.');
-  const ch = await c.env.DB.prepare('UPDATE mfa_challenges SET attempts = attempts + 1 WHERE id = ? RETURNING user_id, expires_at, attempts')
-    .bind(id).first<{ user_id: string; expires_at: string; attempts: number }>();
+  const ch = await c.env.DB.prepare('UPDATE mfa_challenges SET attempts = attempts + 1 WHERE id = ? RETURNING user_id, expires_at, attempts, email_code_hash')
+    .bind(id).first<{ user_id: string; expires_at: string; attempts: number; email_code_hash: string | null }>();
   if (!ch || ch.expires_at < nowIso() || ch.attempts > MFA_CHALLENGE_ATTEMPTS) throw expired();
   await limitCodeAttempts(c, ch.user_id);
   const user = await c.env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(ch.user_id).first<UserRow>();
   if (!user || user.disabled_at || !user.mfa_enabled_at) throw expired();
-  const method = await verifySecondFactor(c.env, user, input.code);
+  const method = (await verifySecondFactor(c.env, user, input.code)) ?? (emailsSignInCode(user) && (await verifyEmailCode(id, ch.email_code_hash, input.code)) ? 'email' : null);
   if (!method) {
     await audit(c.env.DB, user.id, 'auth.mfa_failed', user.id);
-    throw badRequest('That code is not right. Check the time on your phone, or use a recovery code.', { code: 'Incorrect code' });
+    throw badRequest(emailsSignInCode(user) ? 'That code is not right. Use the newest code from your email or your authenticator app, or a recovery code.' : 'That code is not right. Check the time on your phone, or use a recovery code.', { code: 'Incorrect code' });
   }
   await c.env.DB.prepare('DELETE FROM mfa_challenges WHERE id = ?').bind(id).run();
   await createSession(c, user.id);
   await audit(c.env.DB, user.id, 'auth.login', user.id, { mfa: method });
   return c.json({ user: toPublicUser(user), usedRecoveryCode: method === 'recovery' });
+});
+
+/** Admins: email a new code for this sign-in attempt (at most 3 per attempt, 30 s apart). */
+auth.post('/mfa/email', async (c) => {
+  const input = await body(c, mfaResendSchema);
+  const id = await sha256Hex(input.challenge);
+  const ch = await c.env.DB.prepare('SELECT user_id, expires_at, attempts FROM mfa_challenges WHERE id = ?').bind(id).first<{ user_id: string; expires_at: string; attempts: number }>();
+  if (!ch || ch.expires_at < nowIso() || ch.attempts >= MFA_CHALLENGE_ATTEMPTS) throw unauthorized('This sign-in has expired. Enter your email and password again.');
+  const user = await c.env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(ch.user_id).first<UserRow>();
+  if (!user || user.disabled_at || !emailsSignInCode(user)) throw badRequest('Email codes are not available for this account. Use your authenticator app.');
+  const emailedTo = await emailSignInCode(c, user, input.challenge);
+  if (!emailedTo) throw badRequest('A code was sent moments ago, or too many were sent for this sign-in. Check your inbox and spam folder, or use your authenticator app.');
+  await audit(c.env.DB, user.id, 'auth.mfa_email_sent', user.id, { resend: true });
+  return c.json({ emailedTo });
 });
 
 auth.post('/logout', async (c) => {
