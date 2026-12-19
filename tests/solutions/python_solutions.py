@@ -5,6 +5,10 @@ and the tests are correct. These are never shipped to the browser.
 """
 
 SOLUTIONS = {
+    "cuda-launch-config": "def launch_config(n, threads_per_block):\n    blocks = (n + threads_per_block - 1) // threads_per_block\n    return blocks, blocks * threads_per_block - n",
+    "cuda-tile-reads": "def global_reads(N, tile):\n    naive = 2 * N ** 3\n    tiled = (N // tile) ** 2 * (N // tile) * 2 * tile * tile\n    return naive, tiled, naive // tiled",
+    "cuda-tree-reduce": "def block_reduce(values):\n    s = list(values)\n    stride, steps = len(s) // 2, 0\n    while stride > 0:\n        for tid in range(stride):\n            s[tid] += s[tid + stride]\n        stride //= 2\n        steps += 1\n    return s[0], steps",
+    "cuda-online-softmax": "import math\n\ndef online_stats(scores, tile):\n    m, s = -math.inf, 0.0\n    for i in range(0, len(scores), tile):\n        chunk = scores[i:i + tile]\n        new_m = max(m, max(chunk))\n        s = s * math.exp(m - new_m) + sum(math.exp(x - new_m) for x in chunk)\n        m = new_m\n    return m, s",
     "start-here-first-program": 'print("I am learning Python")\nprint("at Global AI Academy")',
     "py-variables-swap": 'morning = "Rumbi"\nevening = "Tafadzwa"\nmorning, evening = evening, morning',
     "py-numbers-change": "def change(paid, passengers):\n    return paid - passengers * 1",

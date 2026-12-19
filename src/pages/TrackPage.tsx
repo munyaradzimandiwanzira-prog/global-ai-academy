@@ -5,7 +5,9 @@ import { DEFAULT_PREVIEW_LESSONS } from '@shared/content';
 import { getCatalogTrack, lessonPath } from '@/lib/catalog';
 import { CAREERS } from '@/data/careers';
 import { useProgress } from '@/lib/progress';
-import { LevelBadge, ProgressRing, TrackMark, CareerMark } from '@/components/ui';
+import { LevelBadge, ProgressRing, CareerMark, markColors } from '@/components/ui';
+import { GlyphIcon } from '@/components/ui/CourseThumb';
+import { thumbFor } from '@/lib/thumbs';
 import { CATEGORY_LABELS } from '@shared/content';
 import NotFound from './NotFound';
 
@@ -28,7 +30,9 @@ export default function TrackPage() {
           <div>
             <nav className="mb-3 text-sm text-muted-fg"><Link to="/tutorials" className="hover:text-fg">Tutorials</Link> / {CATEGORY_LABELS[track.category]}</nav>
             <div className="flex items-center gap-4">
-              <TrackMark short={track.short} color={track.color} size={72} />
+              <span className="inline-flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-[28%]" style={markColors(track.color)} aria-hidden>
+                <GlyphIcon glyph={thumbFor(track.id, track.title).glyph} className="h-10 w-10" />
+              </span>
               <h1 className="text-4xl font-bold md:text-5xl">{track.title}</h1>
             </div>
             <p className="mt-4 max-w-2xl text-lg text-muted-fg">{track.summary}</p>

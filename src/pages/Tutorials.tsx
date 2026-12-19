@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { catalog, tracksByCategory, lessonPath } from '@/lib/catalog';
 import { CATEGORY_BLURBS, CATEGORY_LABELS, CATEGORY_SHORT, type Level } from '@shared/content';
-import { LevelBadge, ProgressBar, TrackMark } from '@/components/ui';
+import { LevelBadge, ProgressBar } from '@/components/ui';
+import { CourseThumb } from '@/components/ui/CourseThumb';
 import { ArrowRight, Lock } from '@/components/icons';
 import { useProgress } from '@/lib/progress';
 import { cn } from '@/lib/utils';
@@ -97,9 +98,10 @@ export default function Tutorials() {
               {g.tracks.map((t) => {
                 const p = trackProgress(t.id, t.lessons.length);
                 return (
-                  <Link key={t.id} to={t.category === 'kids' ? '/kids' : lessonPath(t.id)} className="group card flex flex-col p-5 transition-colors hover:border-teal/50">
+                  <Link key={t.id} to={t.category === 'kids' ? '/kids' : lessonPath(t.id)} className="group card flex flex-col overflow-hidden transition-colors hover:border-teal/50">
+                    <CourseThumb id={t.id} title={t.title} color={t.color} />
+                    <div className="flex flex-1 flex-col p-5 pt-4">
                     <div className="flex items-start gap-3">
-                      <TrackMark short={t.short} color={t.color} size={44} />
                       <div className="min-w-0 flex-1">
                         <h3 className="font-display text-lg font-bold leading-snug group-hover:text-teal-600">{t.title}</h3>
                         <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted-fg">
@@ -117,6 +119,7 @@ export default function Tutorials() {
                     ) : (
                       <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-teal-600 dark:text-teal-400">Start the track <ArrowRight /></span>
                     )}
+                    </div>
                   </Link>
                 );
               })}

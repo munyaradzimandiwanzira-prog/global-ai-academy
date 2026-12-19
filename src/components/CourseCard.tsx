@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { TrackMark, markColors } from '@/components/ui';
+import { CourseThumb } from '@/components/ui/CourseThumb';
 import { Clock, Tag } from '@/components/icons';
 import { FORMATS, LEVELS, type Course } from '@/lib/courses';
 import { cn } from '@/lib/utils';
@@ -8,22 +8,19 @@ const formatLabel = Object.fromEntries(FORMATS.map((f) => [f.id, f.label]));
 const levelLabel = Object.fromEntries(LEVELS.map((l) => [l.id, l.label]));
 
 /**
- * One course, the same everywhere: a coloured band with the course mark, the subject and format,
+ * One course, the same everywhere: a thumbnail with the course name and subject icon, the subject and format,
  * the title and one line on what it is, then price and length (what people compare first).
  */
 export function CourseCard({ course: c, className, headingLevel = 3 }: { course: Course; className?: string; headingLevel?: 2 | 3 | 4 }) {
   const H = (`h${headingLevel}` as 'h2' | 'h3' | 'h4');
-  const { background } = markColors(c.color);
   return (
     <Link
       to={c.href}
       className={cn('group card flex h-full flex-col overflow-hidden transition-[border-color,box-shadow] hover:border-teal/50 hover:shadow-md focus-visible:ring-2 focus-visible:ring-teal-600', className)}
     >
-      <div className="relative flex h-24 items-end px-5 pb-3" style={{ background: `linear-gradient(135deg, ${background}26, ${background}0d)` }} aria-hidden>
-        <span className="absolute inset-x-0 top-0 h-1" style={{ background }} />
-        <TrackMark short={c.short} color={c.color} size={48} />
-        {c.added && isNew(c.added) && <span className="absolute right-4 top-4 rounded-full bg-gold px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-ink">New</span>}
-      </div>
+      <CourseThumb id={c.id} title={c.title} color={c.color}>
+        {c.added && isNew(c.added) && <span className="absolute left-4 top-4 rounded-full bg-gold px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-ink shadow-sm">New</span>}
+      </CourseThumb>
       <div className="flex flex-1 flex-col p-5 pt-4">
         <p className="text-[12px] font-semibold uppercase tracking-wide text-muted-fg">
           {c.subjectLabel}<span aria-hidden> · </span><span className="sr-only">, </span>{formatLabel[c.format]}
