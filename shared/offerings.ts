@@ -14,6 +14,7 @@ export const OFFERINGS = {
 export const TRACK_ADDED: Record<string, string> = {
   transformers: '2026-11-28',
   'deep-learning': '2026-11-28',
+  cuda: '2026-12-19',
 };
 
 /** Hand-picked for the home page "Featured" row, in order. */
