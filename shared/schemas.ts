@@ -33,6 +33,7 @@ export const signupSchema = z.object({
 export const loginSchema = z.object({ email, password: z.string().min(1, 'Enter your password').max(128), turnstileToken });
 export const forgotSchema = z.object({ email, turnstileToken });
 export const mfaVerifySchema = z.object({ challenge: z.string().min(20).max(100), code: z.string().trim().min(6).max(12) });
+export const mfaResendSchema = z.object({ challenge: z.string().min(20).max(100) });
 export const mfaCodeSchema = z.object({ code: z.string().trim().min(6).max(12) });
 export const mfaSetupSchema = z.object({ password: z.string().min(1, 'Enter your password').max(128) });
 export const mfaDisableSchema = z.object({ password: z.string().min(1, 'Enter your password').max(128), code: z.string().trim().min(6).max(12) });

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -11,7 +11,7 @@ import { Field, Input } from '@/components/ui';
 import { useTurnstile } from '@/components/Turnstile';
 import { AuthShell } from './AuthShell';
 
-type LoginResponse = { user: PublicUser } | { mfaRequired: true; challenge: string };
+type LoginResponse = { user: PublicUser } | { mfaRequired: true; challenge: string; emailedTo?: string | null };
 
 export default function Login() {
   const [params] = useSearchParams();
@@ -22,6 +22,11 @@ export default function Login() {
   const [form, setForm] = useState({ email: '', password: '' });
   const [challenge, setChallenge] = useState<string | null>(null);
   const [code, setCode] = useState('');
+  /** Admins: where the sign-in code was emailed, and when another may be requested. */
+  const [emailedTo, setEmailedTo] = useState<string | null>(null);
+  const [resendAt, setResendAt] = useState(0);
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { if (!emailedTo) return; const t = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(t); }, [emailedTo]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
 
@@ -46,6 +51,9 @@ export default function Login() {
       if ('mfaRequired' in r) {
         setChallenge(r.challenge);
         setCode('');
+        setEmailedTo(r.emailedTo ?? null);
+        setResendAt(Date.now() + 30_000);
+        setNow(Date.now());
       } else finish(r.user);
     } catch (err) {
       fail(err, 'Could not sign in. Try again.');
@@ -75,14 +83,30 @@ export default function Login() {
     }
   };
 
+  const resend = async () => {
+    if (!challenge) return;
+    setErrors({});
+    try {
+      const r = await api.post<{ emailedTo: string }>('/api/auth/mfa/email', { challenge });
+      setEmailedTo(r.emailedTo);
+      setResendAt(Date.now() + 30_000);
+      setNow(Date.now());
+      toast.success(`New code sent to ${r.emailedTo}`);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) { setChallenge(null); setForm((f) => ({ ...f, password: '' })); }
+      fail(err, 'Could not send a new code. Use your authenticator app.');
+    }
+  };
+  const wait = Math.max(0, Math.ceil((resendAt - now) / 1000));
+
   const alert = errors._ && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-200">{errors._}</p>;
 
   if (challenge) {
     return (
-      <AuthShell title="Enter your code" subtitle="Open your authenticator app and type the 6-digit code for Global AI Academy.">
+      <AuthShell title="Enter your code" subtitle={emailedTo ? <>We emailed a 6-digit code to <strong>{emailedTo}</strong>. Enter it, or the code from your authenticator app.</> : 'Open your authenticator app and type the 6-digit code for Global AI Academy.'}>
         <form onSubmit={submitCode} className="space-y-4" noValidate>
           {alert}
-          <Field label="6-digit code or recovery code" error={errors.code} hint="Lost your phone? Use one of the recovery codes you saved, like ABCD-EF23." htmlFor="code">
+          <Field label="6-digit code or recovery code" error={errors.code} hint={emailedTo ? 'The newest emailed code works once and expires in 10 minutes. Recovery codes (like ABCD-EF23) work too.' : 'Lost your phone? Use one of the recovery codes you saved, like ABCD-EF23.'} htmlFor="code">
             <Input
               id="code"
               autoFocus
@@ -97,7 +121,15 @@ export default function Login() {
             />
           </Field>
           <button disabled={busy || code.trim().length < 6} className="btn-primary btn-lg w-full">{busy ? 'Checking…' : 'Verify and sign in'}</button>
-          <button type="button" className="btn-ghost w-full" onClick={() => { setChallenge(null); setErrors({}); }}>Use a different account</button>
+          {emailedTo && (
+            <p className="text-center text-sm text-muted-fg">
+              No email? Check your spam folder, or{' '}
+              <button type="button" disabled={wait > 0} onClick={() => void resend()} className="font-semibold text-teal-600 hover:underline disabled:cursor-default disabled:text-muted-fg disabled:no-underline">
+                {wait > 0 ? `email a new code in ${wait}s` : 'email me a new code'}
+              </button>.
+            </p>
+          )}
+          <button type="button" className="btn-ghost w-full" onClick={() => { setChallenge(null); setEmailedTo(null); setErrors({}); }}>Use a different account</button>
         </form>
       </AuthShell>
     );
