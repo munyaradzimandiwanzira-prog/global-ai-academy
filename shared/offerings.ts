@@ -8,6 +8,7 @@ export const OFFERINGS = {
   maths: { units: 35, stages: 6, freeUnitsPerStage: 2, added: '2026-11-08' },
   kids: { games: 18, levels: 93 },
   lab: { placements: 6, tickets: 35 },
+  languages: { units: 10, lessons: 40, freeUnits: 2, levels: 'HSK 1–2 · CEFR A1–A2', added: '2026-12-19' },
 } as const;
 
 /** Lesson tracks whose add date we know (the code history before 6 Nov 2026 was squashed). */

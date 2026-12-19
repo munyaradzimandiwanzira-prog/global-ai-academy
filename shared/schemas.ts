@@ -104,7 +104,7 @@ export const tutorSchema = z.object({
 
 /** Zuva agent chat. Guests send their short history; signed-in learners send a threadId instead. */
 export const zuvaChatSchema = z.object({
-  mode: z.enum(['kids', 'learner', 'teacher', 'esl', 'maths']),
+  mode: z.enum(['kids', 'learner', 'teacher', 'esl', 'maths', 'lang']),
   message: z.string().trim().min(1, 'Type or say something first').max(2000),
   threadId: z.string().max(40).optional(),
   history: z.array(z.object({ role: z.enum(['user', 'assistant']), content: z.string().max(2000) })).max(8).optional(),
@@ -135,6 +135,14 @@ export const zuvaChatSchema = z.object({
     item: z.string().max(200).optional(),
     heard: z.string().max(200).optional(),
     guest: z.object({ name: z.string().trim().max(40).optional(), age: z.number().int().min(2).max(99).optional(), trial: z.boolean() }).optional(),
+  }).optional(),
+  /** Chinese ⇄ English courses: direction, unit, lesson and who the learner is. */
+  lang: z.object({
+    course: z.enum(['zh-for-en', 'en-for-zh']),
+    unit: z.number().int().min(1).max(10),
+    lessonId: z.string().regex(/^u\d{1,2}l\d$/).optional(),
+    mode: z.enum(['adult', 'kid']),
+    pinyin: z.boolean().optional(),
   }).optional(),
   /** Maths course: stage, unit and game on screen. */
   maths: z.object({

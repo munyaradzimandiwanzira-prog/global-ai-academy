@@ -161,7 +161,7 @@ export function SiteHeader() {
         {mobile && (
           <nav className="border-t border-border bg-card lg:hidden" aria-label="Mobile">
             <div className="container grid gap-1 py-3 text-sm">
-              {[['/', 'Home'], ['/start', 'Where to start'], ['/courses', 'All courses'], ['/cambridge', 'Cambridge courses'], ['/reference', 'References'], ['/exercises', 'Exercises'], ['/quiz', 'Quizzes'], ['/challenges', 'Code challenges'], ['/lab', 'Graph Lab'], ['/playground', 'Playground'], ['/careers', 'Career paths'], ['/kids', 'Kids Zone'], ['/pricing', 'Plans'], ['/teachers', 'For teachers'], ['/leaderboard', 'Leaderboard'], ['/contact', 'Contact']].map(([to, label]) => (
+              {[['/', 'Home'], ['/start', 'Where to start'], ['/courses', 'All courses'], ['/cambridge', 'Cambridge courses'], ['/languages', 'Chinese ⇄ English'], ['/reference', 'References'], ['/exercises', 'Exercises'], ['/quiz', 'Quizzes'], ['/challenges', 'Code challenges'], ['/lab', 'Graph Lab'], ['/playground', 'Playground'], ['/careers', 'Career paths'], ['/kids', 'Kids Zone'], ['/pricing', 'Plans'], ['/teachers', 'For teachers'], ['/leaderboard', 'Leaderboard'], ['/contact', 'Contact']].map(([to, label]) => (
                 <Link key={to} to={to!} className="rounded-md px-3 py-2.5 hover:bg-muted">{label}</Link>
               ))}
               {!user && <Link to="/login" className="rounded-md px-3 py-2.5 font-semibold hover:bg-muted">Sign in</Link>}

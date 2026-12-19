@@ -7,11 +7,12 @@ import { catalog } from '@/lib/catalog';
 import { CATEGORY_LABELS, CATEGORY_ORDER, type CatalogTrack, type Level, type TrackCategory } from '@shared/content';
 import { FEATURED_COURSES, OFFERINGS, TRACK_ADDED } from '@shared/offerings';
 
-/** Subjects for filtering: the track topics plus the Cambridge courses. */
-export type Subject = TrackCategory | 'cambridge';
+/** Subjects for filtering: the track topics plus the Cambridge and language courses. */
+export type Subject = TrackCategory | 'cambridge' | 'languages';
 export const SUBJECTS: { id: Subject; label: string }[] = [
   ...CATEGORY_ORDER.map((id) => ({ id, label: CATEGORY_LABELS[id] })),
   { id: 'cambridge', label: 'Cambridge (school subjects)' },
+  { id: 'languages', label: 'Languages' },
 ];
 
 export type Format = 'self-paced' | 'course' | 'games' | 'lab';
@@ -97,7 +98,7 @@ const fromTracks: Course[] = catalog
     };
   });
 
-const { esl, maths, kids, lab } = OFFERINGS;
+const { esl, maths, kids, lab, languages } = OFFERINGS;
 const others: Course[] = [
   {
     id: 'cambridge-esl', title: 'English as a Second Language', short: 'ESL', color: '#23807F',
@@ -127,6 +128,20 @@ const others: Course[] = [
     price: 'preview', priceText: 'One placement free, then Plus', level: 'intermediate',
     lessons: null, minutes: null, lengthText: `${lab.placements} placements · ${lab.tickets} tickets`, added: null, order: 4,
   },
+  {
+    id: 'mandarin', title: 'Mandarin Chinese with Zuva', short: 'ZH', color: '#B4472A',
+    summary: 'Duolingo-style lessons for English speakers: pinyin, tones, characters, speaking practice and role-plays with Zuva. For adults and children.',
+    href: '/languages/zh-for-en', subject: 'languages', subjectLabel: 'Languages', format: 'course',
+    price: 'preview', priceText: `First ${languages.freeUnits} units free, then Plus`, level: 'beginner',
+    lessons: languages.lessons, minutes: null, lengthText: `${languages.lessons} lessons · ${languages.levels}`, added: languages.added, order: 5,
+  },
+  {
+    id: 'english-zh', title: '学英语 English for Chinese speakers', short: 'EN', color: '#1F5F8B',
+    summary: '给说中文的学习者：用中文讲解，从 Hello 到日常对话，和 Zuva 一起练口语。Bite-size English lessons with explanations in Chinese.',
+    href: '/languages/en-for-zh', subject: 'languages', subjectLabel: 'Languages', format: 'course',
+    price: 'preview', priceText: `First ${languages.freeUnits} units free, then Plus`, level: 'beginner',
+    lessons: languages.lessons, minutes: null, lengthText: `${languages.lessons} lessons · ${languages.levels}`, added: languages.added, order: 6,
+  },
 ];
 
 export const COURSES: Course[] = [...others, ...fromTracks];
@@ -148,6 +163,8 @@ export function courseOfPath(path: string): Course | undefined {
   if (path.startsWith('/cambridge/maths')) return byId.get('cambridge-maths');
   if (path.startsWith('/kids')) return byId.get('kids-zone');
   if (path.startsWith('/lab')) return byId.get('graph-lab');
+  if (path.startsWith('/languages/zh-for-en')) return byId.get('mandarin');
+  if (path.startsWith('/languages/en-for-zh')) return byId.get('english-zh');
   return undefined;
 }
 

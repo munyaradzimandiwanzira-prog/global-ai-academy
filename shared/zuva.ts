@@ -6,7 +6,7 @@
  */
 import type { Activity } from './esl';
 
-export type ZuvaMode = 'kids' | 'learner' | 'teacher' | 'esl' | 'maths';
+export type ZuvaMode = 'kids' | 'learner' | 'teacher' | 'esl' | 'maths' | 'lang';
 
 /** Something Zuva offers to do in the app. The learner always taps to accept; Zuva never navigates on its own. */
 export type ZuvaAction =

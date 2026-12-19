@@ -147,7 +147,7 @@ const BASE_TOOLS: ZuvaTool[] = [
   },
   {
     label: 'Saving that to memory',
-    modes: ['kids', 'learner', 'teacher', 'esl', 'maths'],
+    modes: ['kids', 'learner', 'teacher', 'esl', 'maths', 'lang'],
     signedIn: true,
     needsMemory: true,
     spec: { name: 'remember', description: 'Save one lasting, learning-related fact the learner asked you to remember (an interest, goal, preference or struggle). Never personal details.', parameters: obj({ kind: { type: 'string', enum: MEMORY_KINDS }, content: { type: 'string', description: 'One short sentence, e.g. "Wants to build a weather station"' } }, ['kind', 'content']) },
@@ -159,7 +159,7 @@ const BASE_TOOLS: ZuvaTool[] = [
   },
   {
     label: 'Forgetting that',
-    modes: ['kids', 'learner', 'teacher', 'esl', 'maths'],
+    modes: ['kids', 'learner', 'teacher', 'esl', 'maths', 'lang'],
     signedIn: true,
     spec: { name: 'forget', description: 'Delete memories about something when the learner asks you to forget it.', parameters: obj({ about: { type: 'string' } }, ['about']) },
     run: async ({ env, user }, args) => {
