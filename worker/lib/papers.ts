@@ -11,7 +11,7 @@
 import { allTracks } from './catalog';
 import { chatJson } from './openai';
 import {
-  ARXIV_CATEGORIES, keepKnownTracks, mergeCandidates, paperReviewSchema, parseArxivAtom, parseHfDaily, prescore,
+  ARXIV_CATEGORIES, keepKnownTracks, unxml, mergeCandidates, paperReviewSchema, parseArxivAtom, parseHfDaily, prescore,
   starsFrom, PAPER_TOPICS, type PaperCandidate, type PaperCard, type PaperDetail, type PaperReview,
 } from '@shared/papers';
 
@@ -75,7 +75,7 @@ export function htmlToText(html: string): string {
     .replace(/<math[^>]*alttext="([^"]*)"[\s\S]*?<\/math>/gi, ' $1 ')
     .replace(/<\/(p|div|h\d|li|section|tr)>/gi, '\n')
     .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#\d+;/g, ' ')
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m) => unxml(m))
     .replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
 }
 

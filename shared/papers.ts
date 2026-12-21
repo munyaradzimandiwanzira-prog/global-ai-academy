@@ -30,7 +30,8 @@ export interface PaperCandidate {
 }
 
 const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
-const ENT: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+const ENT: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+/** Decodes XML/HTML entities in ONE pass, so "&amp;lt;" becomes "&lt;" (not "<"). */
 export const unxml = (s: string) =>
   s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) =>
     e[0] === '#' ? String.fromCodePoint(e[1]?.toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) : ENT[e.toLowerCase()] ?? m);

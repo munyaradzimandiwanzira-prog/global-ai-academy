@@ -92,4 +92,8 @@ describe('full text', () => {
     expect(t).not.toContain('menu');
     expect(t).not.toContain('x()');
   });
+  it('decodes entities once (no double unescaping)', () => {
+    expect(htmlToText('<article><p>&amp;lt;b&amp;gt; &lt;i&gt; caf&#233;&nbsp;ok</p></article>')).toBe('&lt;b&gt; <i> café ok');
+    expect(unxml('&amp;amp;')).toBe('&amp;');
+  });
 });
