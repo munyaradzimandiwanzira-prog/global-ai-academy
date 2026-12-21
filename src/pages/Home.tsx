@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import { TourVideo } from '@/components/home/TourVideo';
 import { CourseRows, HomeStats } from '@/components/home/CourseRows';
 import { Newsletter } from '@/components/home/Newsletter';
+import { PaperOfTheDay } from '@/components/home/PaperOfTheDay';
 
 const Playground = lazy(() => import('@/features/editor/Playground').then((m) => ({ default: m.Playground })));
 
@@ -185,6 +186,9 @@ export default function Home() {
 
       {/* ── Course rows: featured, trending, new, quick starts ─────────────── */}
       <CourseRows />
+
+      {/* ── Paper of the day: Zuva's top-rated new research paper ─────────── */}
+      <PaperOfTheDay />
 
       {/* ── Tour video: the editor and the Kids Zone in action ─────────────── */}
       <TourVideo />

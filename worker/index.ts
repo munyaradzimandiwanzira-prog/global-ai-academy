@@ -35,6 +35,8 @@ import notifications from './routes/notifications';
 import traffic from './routes/traffic';
 import highlights from './routes/highlights';
 import newsletter from './routes/newsletter';
+import papers from './routes/papers';
+import { runDailyPapers } from './lib/papers';
 import { sandboxResponse } from './sandbox';
 import { withRanges } from './lib/ranges';
 
@@ -81,6 +83,7 @@ app.route('/api/notifications', notifications);
 app.route('/api/t', traffic);
 app.route('/api/highlights', highlights);
 app.route('/api/newsletter', newsletter);
+app.route('/api/papers', papers);
 app.route('/api', pub);
 
 app.get('/sandbox/preview', () => sandboxResponse());
@@ -120,4 +123,10 @@ app.onError((err, c) => {
   return c.json({ error: { code: 'server_error', message: 'Something went wrong on our side. Try again in a moment.' } }, 500);
 });
 
-export default app;
+export default {
+  fetch: app.fetch,
+  /** Daily cron (wrangler.jsonc → triggers): collect and review the papers of the day. */
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(runDailyPapers(env).catch((e) => console.error('[papers] daily job failed', e)));
+  },
+} satisfies ExportedHandler<Env>;

@@ -31,6 +31,10 @@ interface Env {
   OPENAI_API_KEY?: string;
   /** Test-only: point AI calls at a local mock server. Leave unset in production. */
   OPENAI_BASE_URL?: string;
+  /** Test only: paper sources (Hugging Face Daily Papers, the arXiv API and arXiv HTML) on a local mock. */
+  PAPERS_HF_URL?: string;
+  PAPERS_ARXIV_URL?: string;
+  PAPERS_ARXIV_HTML_URL?: string;
   BREVO_API_KEY?: string;
   /** Brevo contact list for the newsletter (a number). Until set, confirmed sign-ups wait in D1. */
   BREVO_NEWSLETTER_LIST_ID?: string;

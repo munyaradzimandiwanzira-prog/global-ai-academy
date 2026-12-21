@@ -13,6 +13,8 @@
     { "pattern": "www.skurulearning.com", "custom_domain": true }
   ],
   "workers_dev": false,
+  // Daily at 05:13 UTC (07:13 in Harare): collect new AI/ML papers and have Zuva review the best (worker/lib/papers.ts).
+  "triggers": { "crons": ["13 5 * * *"] },
   "preview_urls": false,
   "assets": {
     // SPA routing: unknown paths serve index.html. These always hit the worker: /api/*, the preview sandbox,
