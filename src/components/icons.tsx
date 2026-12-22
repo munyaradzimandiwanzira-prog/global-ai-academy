@@ -121,6 +121,7 @@ export const ICONS = {
   Play: 'play_arrow',
   Quiz: 'quiz',
   PlayCircle: 'play_circle',
+  Pause: 'pause',
   Plus: 'add',
   Printer: 'print',
   RefreshCw: 'refresh',
@@ -281,6 +282,7 @@ export const Moon = icon(ICONS.Moon);
 export const Phone = icon(ICONS.Phone);
 export const Play = icon(ICONS.Play);
 export const PlayCircle = icon(ICONS.PlayCircle);
+export const Pause = icon(ICONS.Pause);
 export const Plus = icon(ICONS.Plus);
 export const Printer = icon(ICONS.Printer);
 export const Download = icon(ICONS.Download);
