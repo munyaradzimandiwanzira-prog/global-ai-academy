@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { failedModuleUrl } from '../src/components/ErrorBoundary';
+import { failedModuleUrl } from '../src/lib/chunks';
 
 describe('failed chunk loads', () => {
   it('finds the file a failed lazy import asked for', () => {
