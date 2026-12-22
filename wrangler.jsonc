@@ -18,10 +18,11 @@
   "preview_urls": false,
   "assets": {
     // SPA routing: unknown paths serve index.html. These always hit the worker: /api/*, the preview sandbox,
-    // /videos/* (byte ranges), and the certificate public keys and issuer profile.
+    // /videos/* (byte ranges), /assets/* (a missing hashed file is a real 404, never a cached index.html),
+    // and the certificate public keys and issuer profile.
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/sandbox/*", "/videos/*", "/.well-known/jwks.json", "/issuers/*"]
+    "run_worker_first": ["/api/*", "/sandbox/*", "/videos/*", "/assets/*", "/.well-known/jwks.json", "/issuers/*"]
   },
   "d1_databases": [
     {
