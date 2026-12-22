@@ -63,6 +63,7 @@ const TakeTest = lazy(() => import('@/pages/student/TakeTest'));
 const AdminHome = lazy(() => import('@/pages/admin/AdminHome'));
 const KidsHome = lazy(() => import('@/features/kids/KidsHome'));
 const KidsGame = lazy(() => import('@/features/kids/KidsGame'));
+const BlockStudio = lazy(() => import('@/features/studio/BlockStudio'));
 const KidsCurriculum = lazy(() => import('@/features/kids/KidsCurriculum'));
 const CambridgeHub = lazy(() => import('@/pages/cambridge/CambridgeHub'));
 const EslHome = lazy(() => import('@/pages/cambridge/EslHome'));
@@ -247,6 +248,7 @@ export default function App() {
         <Route element={<BareLayout />}>
           <Route element={<RequireAccount />}>
             <Route path="kids" element={<KidsHome />} />
+            <Route path="kids/studio" element={<BlockStudio />} />
             <Route path="kids/:game" element={<KidsGame />} />
           </Route>
           {/* The stage map is for parents and teachers deciding, so it stays open. */}

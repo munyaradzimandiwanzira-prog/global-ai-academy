@@ -3,7 +3,7 @@
 Builds the self-hosted Material Symbols Outlined subset used by <MaterialIcon>.
 
   1. Collects every symbol name the app uses: the ICONS map in src/components/icons.tsx plus any
-     literal <MaterialIcon name="…"> in src/.
+     literal <MaterialIcon name="…"> or `symbol: '…'` in src/ (.tsx and .ts files).
   2. Pins the variable font to the locked axes FILL 0 · wght 100 · GRAD 0 · opsz 24 (a static instance,
      exactly what Google Fonts serves for `@24,100,0,0`).
   3. Keeps only those glyphs (addressed by their private-use code points, so no ligature table ships)
@@ -55,7 +55,7 @@ def used_names() -> set:
     icons_src = (ROOT / 'src/components/icons.tsx').read_text()
     block = re.search(r'export const ICONS = \{(.*?)\} as const', icons_src, re.S)
     names.update(re.findall(r":\s*'([a-z0-9_]+)'", block.group(1)))
-    for path in (ROOT / 'src').rglob('*.tsx'):
+    for path in [*(ROOT / 'src').rglob('*.tsx'), *(ROOT / 'src').rglob('*.ts')]:
         names.update(re.findall(r'<MaterialIcon[^>]*\bname="([a-z0-9_]+)"', path.read_text()))
         names.update(re.findall(r"\bsymbol:\s*'([a-z0-9_]+)'", path.read_text()))
     return names
