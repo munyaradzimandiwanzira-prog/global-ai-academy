@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Search, Menu, X, Moon, Sun, ChevronDown, LayoutDashboard, LogOut, Settings, GraduationCap, Shield, Award, BookOpenCheck, FolderCode, Rocket, MaterialIcon } from '@/components/icons';
 import { Logo } from '@/components/ui/Logo';
@@ -6,6 +6,7 @@ import { Avatar } from '@/components/ui';
 import { SearchDialog } from './SearchDialog';
 import { CategoryBar } from './CategoryBar';
 import { NotificationBell } from './NotificationBell';
+import { MobileMenu } from './MobileMenu';
 import { useAuth } from '@/lib/auth';
 import { ROLE_HOME } from '@shared/rbac';
 import { PLANS } from '@shared/config';
@@ -99,6 +100,8 @@ export function SiteHeader() {
   const [menu, setMenu] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const closeMobile = useCallback(() => setMobile(false), []);
   const { theme, toggle } = useTheme();
   const location = useLocation();
 
@@ -152,22 +155,13 @@ export function SiteHeader() {
                 <Link to="/signup" className="btn-primary btn-sm">Join free</Link>
               </>
             )}
-            <button onClick={() => setMobile((m) => !m)} className="grid min-h-11 min-w-11 place-items-center rounded-full hover:bg-muted lg:hidden" aria-label="Open menu" aria-expanded={mobile}>
-              {mobile ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            <button ref={menuButton} onClick={() => setMobile((m) => !m)} className="grid min-h-11 min-w-11 place-items-center rounded-full hover:bg-muted lg:hidden" aria-label={mobile ? 'Close menu' : 'Open menu'} aria-expanded={mobile} aria-controls="mobile-menu">
+              {mobile ? <X className="text-[24px]" /> : <Menu className="text-[24px]" />}
             </button>
           </div>
         </div>
         {menu && <PracticeMenu onClose={() => setMenu(false)} />}
-        {mobile && (
-          <nav className="border-t border-border bg-card lg:hidden" aria-label="Mobile">
-            <div className="container grid gap-1 py-3 text-sm">
-              {[['/', 'Home'], ['/start', 'Where to start'], ['/courses', 'All courses'], ['/cambridge', 'Cambridge courses'], ['/languages', 'Chinese ⇄ English'], ['/reference', 'References'], ['/exercises', 'Exercises'], ['/quiz', 'Quizzes'], ['/challenges', 'Code challenges'], ['/lab', 'Graph Lab'], ['/papers', 'Papers of the day'], ['/playground', 'Playground'], ['/careers', 'Career paths'], ['/kids', 'Kids Zone'], ['/pricing', 'Plans'], ['/teachers', 'For teachers'], ['/leaderboard', 'Leaderboard'], ['/contact', 'Contact']].map(([to, label]) => (
-                <Link key={to} to={to!} className="rounded-md px-3 py-2.5 hover:bg-muted">{label}</Link>
-              ))}
-              {!user && <Link to="/login" className="rounded-md px-3 py-2.5 font-semibold hover:bg-muted">Sign in</Link>}
-            </div>
-          </nav>
-        )}
+        {mobile && <MobileMenu onClose={closeMobile} onSearch={() => setSearchOpen(true)} returnFocus={menuButton.current} />}
       </div>
       <div className="hidden md:block"><CategoryBar /></div>
       <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
