@@ -198,3 +198,6 @@ p > a[class*="text-teal"], li > a[class*="text-teal"]:not([class*="btn"]) { text
 
 /* Red text for danger actions is tuned for light surfaces; lighten it in dark mode unless the element sets its own. */
 .dark .text-red-600:not([class*="dark:text-"]), .dark .text-red-700:not([class*="dark:text-"]) { color: #F87171; }
+
+/* Home showcase: the active tab's bar fills while its slide is on show. */
+@keyframes showcase-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }

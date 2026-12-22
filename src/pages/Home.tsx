@@ -17,6 +17,8 @@ import { TourVideo } from '@/components/home/TourVideo';
 import { CourseRows, HomeStats } from '@/components/home/CourseRows';
 import { Newsletter } from '@/components/home/Newsletter';
 import { PaperOfTheDay } from '@/components/home/PaperOfTheDay';
+import { Showcase, type ShowcaseSlide } from '@/components/home/Showcase';
+import { KidsPlaySlide } from '@/components/home/KidsPlaySlide';
 
 const Playground = lazy(() => import('@/features/editor/Playground').then((m) => ({ default: m.Playground })));
 
@@ -147,10 +149,10 @@ export default function Home() {
     navigate(p.id === 'free' ? (user ? '/dashboard' : '/signup') : '/pricing');
   };
 
-  return (
-    <div ref={page}>
-      {/* ── Hero: the editor is the picture, and it runs ─────────────────── */}
-      <section className="relative isolate overflow-hidden bg-ink text-white dark:bg-night">
+  const slides: ShowcaseSlide[] = [
+    { id: 'learn', label: 'Learn to code', node: (
+      <>
+<section className="relative isolate overflow-hidden bg-ink text-white dark:bg-night">
         {/* Victoria Falls, Mosi-oa-Tunya: the photograph sits behind the editor and dissolves into ink under the headline. */}
         <Photo
           name="victoria-falls"
@@ -183,18 +185,26 @@ export default function Home() {
         </div>
         <div className="chevron-band" aria-hidden="true" />
       </section>
-
-      {/* ── Course rows: featured, trending, new, quick starts ─────────────── */}
-      <CourseRows />
-
-      {/* ── Paper of the day: Zuva's top-rated new research paper ─────────── */}
-      <PaperOfTheDay />
-
-      {/* ── Tour video: the editor and the Kids Zone in action ─────────────── */}
-      <TourVideo />
-
-      {/* ── Python: tutorial + live example (W3Schools' signature, in our colours) ── */}
-      {py && (
+      </>
+    ) },
+    { id: 'kids', label: 'Kids Zone', node: (
+      <>
+<KidsPlaySlide />
+      </>
+    ) },
+    { id: 'courses', label: 'Find a course', node: (
+      <>
+<CourseRows />
+      </>
+    ) },
+    { id: 'tour', label: 'See it work', node: (
+      <>
+<TourVideo />
+      </>
+    ) },
+    ...(py ? [{ id: 'python', label: 'Python', node: (
+      <>
+{py && (
         <section className="bg-card py-16 md:py-24">
           <div className="container grid [&>*]:min-w-0 items-center gap-12 lg:grid-cols-2">
             <div data-reveal>
@@ -216,9 +226,11 @@ print(f"Basket total: \${total:.2f}")`}</pre>
           </div>
         </section>
       )}
-
-      {/* ── Web: code beside what it renders ─────────────────────────────── */}
-      {web && (
+      </>
+    ) }] : []),
+    ...(web ? [{ id: 'web', label: 'HTML, CSS, JS', node: (
+      <>
+{web && (
         <section className="border-t border-border py-16 md:py-24">
           <div className="container">
             <div className="flex flex-wrap items-end justify-between gap-6" data-reveal>
@@ -254,9 +266,11 @@ print(f"Basket total: \${total:.2f}")`}</pre>
           </div>
         </section>
       )}
-
-      {/* ── SQL: a query and the table it returns ────────────────────────── */}
-      {sql && (
+      </>
+    ) }] : []),
+    ...(sql ? [{ id: 'sql', label: 'SQL', node: (
+      <>
+{sql && (
         <section className="bg-card py-16 md:py-24">
           <div className="container grid [&>*]:min-w-0 items-center gap-12 lg:grid-cols-[1fr_1.1fr]">
             <div className="lg:order-2" data-reveal>
@@ -285,9 +299,11 @@ LIMIT 4;`}</pre>
           </div>
         </section>
       )}
-
-      {/* ── AI: the track people come for ───────────────────────────────── */}
-      {rag && (
+      </>
+    ) }] : []),
+    ...(rag ? [{ id: 'ai', label: 'Build with AI', node: (
+      <>
+{rag && (
         <section className="bg-night py-20 text-white md:py-28">
           <div className="container grid [&>*]:min-w-0 gap-12 lg:grid-cols-[1.1fr_1fr]">
             <div data-reveal>
@@ -312,9 +328,11 @@ LIMIT 4;`}</pre>
           </div>
         </section>
       )}
-
-      {/* ── Graph Lab: simulated work placements ─────────────────────────── */}
-      <section className="bg-granite-100 py-20 dark:bg-night-800 md:py-28">
+      </>
+    ) }] : []),
+    { id: 'lab', label: 'Graph Lab', node: (
+      <>
+<section className="bg-granite-100 py-20 dark:bg-night-800 md:py-28">
         <div className="container grid [&>*]:min-w-0 gap-12 lg:grid-cols-[1fr_1.1fr] lg:items-center">
           <div data-reveal>
             <h2 className="display-lg">Work like it's your job</h2>
@@ -338,9 +356,11 @@ LIMIT 4;`}</pre>
           </ol>
         </div>
       </section>
-
-      {/* ── The wall: every track, laid by level ─────────────────────────── */}
-      <section className="relative isolate overflow-hidden py-16 md:py-24">
+      </>
+    ) },
+    { id: 'wall', label: 'Every track', node: (
+      <>
+<section className="relative isolate overflow-hidden py-16 md:py-24">
         {/* The Great Enclosure itself, faded far back behind the heading: the wall the metaphor comes from. */}
         <Photo
           name="great-zimbabwe-aerial"
@@ -362,9 +382,11 @@ LIMIT 4;`}</pre>
           <LearningWall />
         </div>
       </section>
-
-      {/* ── Careers: an index, not cards ─────────────────────────────────── */}
-      <section className="bg-card py-16 md:py-24">
+      </>
+    ) },
+    { id: 'careers', label: 'Careers', node: (
+      <>
+<section className="bg-card py-16 md:py-24">
         <div className="container grid [&>*]:min-w-0 gap-12 lg:grid-cols-[0.8fr_1.6fr]">
           <div data-reveal>
             <h2 className="display-lg">Pick the job</h2>
@@ -387,9 +409,11 @@ LIMIT 4;`}</pre>
           </ul>
         </div>
       </section>
-
-      {/* ── Practice: the numbers are the design ─────────────────────────── */}
-      <section className="border-y border-border bg-granite-100 py-16 dark:bg-night-800 md:py-20">
+      </>
+    ) },
+    { id: 'practice', label: 'Practise', node: (
+      <>
+<section className="border-y border-border bg-granite-100 py-16 dark:bg-night-800 md:py-20">
         <div className="container grid gap-10 lg:grid-cols-[0.8fr_1.6fr]">
           <h2 className="display-lg max-w-sm" data-reveal>Practise until it sticks</h2>
           <dl className="grid divide-y divide-border border-y border-border sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x" data-reveal style={{ ['--i' as string]: 1 }}>
@@ -413,9 +437,11 @@ LIMIT 4;`}</pre>
           </dl>
         </div>
       </section>
-
-      {/* ── Academy: the teacher's real screen ───────────────────────────── */}
-      <section className="py-16 md:py-24">
+      </>
+    ) },
+    { id: 'academy', label: 'Classrooms', node: (
+      <>
+<section className="py-16 md:py-24">
         <div className="container grid [&>*]:min-w-0 items-center gap-12 lg:grid-cols-2">
           <div data-reveal>
             <h2 className="display-lg">A classroom with a teacher</h2>
@@ -455,9 +481,27 @@ LIMIT 4;`}</pre>
           </div>
         </div>
       </section>
+      </>
+    ) },
+    { id: 'stats', label: 'By the numbers', node: (
+      <>
+<HomeStats />
+      </>
+    ) },
+    { id: 'news', label: 'Stay in touch', node: (
+      <>
+<Newsletter />
+      </>
+    ) },
+  ];
 
-      <HomeStats />
-      <Newsletter />
+  return (
+    <div ref={page}>
+      {/* ── Paper of the day: Zuva's top-rated new research paper, first thing on the page ── */}
+      <PaperOfTheDay />
+
+      {/* ── Showcase: the rest of the page as slides that move left in rotation ── */}
+      <Showcase slides={slides} />
 
       {/* ── Plans ────────────────────────────────────────────────────────── */}
       <section className="bg-ink py-20 text-white dark:bg-night-800 md:py-28">
