@@ -106,6 +106,11 @@ Its license:
 > SOFTWARE.
 
 The rest of the lesson content is © ${SITE.name}.
+
+
+## Block Studio
+
+The [Kids Zone Block Studio](/kids/studio) uses [Blockly](https://github.com/RaspberryPiFoundation/blockly), the open-source block editor first made by Google, under the [Apache License 2.0](/blockly-media/LICENSE.txt). The studio's runtime, stage, characters and backdrops are our own. Block Studio is not connected to Scratch or the MIT Media Lab.
 `;
 
 const PAGES = {

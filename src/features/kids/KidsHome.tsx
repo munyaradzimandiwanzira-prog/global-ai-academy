@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Star, Volume2, VolumeX } from '@/components/icons';
+import { ArrowRight, ArrowLeft, Star, Volume2, VolumeX } from '@/components/icons';
 import { Zuva, SpeechBubble } from './Zuva';
 import { useKidsStars } from './kidsStore';
 import { useMuted } from './sfx';
@@ -79,6 +79,27 @@ export default function KidsHome() {
           <div className="mt-5"><StagePicker /></div>
         </section>
         <StagePath art={ART} stars={stars} />
+
+        {/* Block Studio: free building, after the guided games. */}
+        <section aria-labelledby="studio-title-card" className="mx-auto mt-14 max-w-6xl overflow-hidden rounded-[28px] bg-[#142B52] text-white">
+          <div className="grid items-center gap-8 p-7 sm:p-10 md:grid-cols-[1.1fr_1fr]">
+            <div>
+              <p className="inline-block rounded-full bg-[#FFD25E] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#142B52]">New</p>
+              <h2 id="studio-title-card" className="mt-4 text-4xl font-extrabold leading-tight sm:text-5xl">Block Studio</h2>
+              <p className="mt-3 max-w-md text-[17px] text-white/85">Snap blocks together to make Zuva and friends move, talk, draw and play music. Build your own games and save them.</p>
+              <Link to="/kids/studio" className="mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-[#3FAF5A] px-6 text-[17px] font-bold text-white hover:bg-[#35994D]">Open Block Studio <ArrowRight className="text-[20px]" /></Link>
+            </div>
+            <div aria-hidden="true" className="space-y-1.5 justify-self-center font-sans text-[15px] font-bold">
+              <p className="w-max rounded-t-[22px] rounded-b-lg bg-[#F2B705] px-4 pb-2 pt-4 text-[#142B52]">when Run is clicked</p>
+              <p className="w-max rounded-lg bg-[#8E5CF7] px-4 py-2">say <span className="rounded-full bg-white px-2 text-[#142B52]">Mhoroi!</span> for <span className="rounded-full bg-white px-2 text-[#142B52]">2</span> seconds</p>
+              <div className="w-max rounded-lg bg-[#F5A623] px-4 py-2">repeat <span className="rounded-full bg-white px-2 text-[#142B52]">10</span>
+                <p className="mt-2 rounded-lg bg-[#3D8BFD] px-4 py-2">move <span className="rounded-full bg-white px-2 text-[#142B52]">10</span> steps</p>
+                <p className="mt-1.5 rounded-lg bg-[#3D8BFD] px-4 py-2">turn right <span className="rounded-full bg-white px-2 text-[#142B52]">36</span> degrees</p>
+                <p className="mt-1.5 rounded-lg bg-[#0FA57A] px-4 py-2">pen down</p>
+              </div>
+            </div>
+          </div>
+        </section>
 
         <h2 className="mx-auto mt-14 max-w-6xl text-3xl font-bold sm:text-4xl">Zuva’s journey: all {KID_GAMES.length} games</h2>
         <ol className="relative mx-auto mt-10 max-w-6xl">
