@@ -110,6 +110,25 @@ app.on(['GET', 'HEAD'], '/videos/*', async (c) => {
   return withRanges(c.req.raw, asset, 'public, max-age=31536000, immutable');
 });
 
+// Built files under /assets/ carry a content hash in their names and are cached for a year. A name
+// that doesn't exist (an old tab after a deploy, or the seconds while a deploy rolls out) must get a
+// real 404 that is never cached. Without this, the SPA fallback answered with index.html *and* the
+// year-long immutable cache from _headers, so the browser kept that wrong answer and the page could
+// never load again ("A new version is available" on every reload).
+app.on(['GET', 'HEAD'], '/assets/*', async (c) => {
+  const asset = await c.env.ASSETS.fetch(c.req.raw);
+  if (asset.status === 404 || asset.headers.get('content-type')?.startsWith('text/html')) {
+    return new Response(c.req.method === 'HEAD' ? null : 'Not found', {
+      status: 404,
+      headers: { 'cache-control': 'no-store', 'content-type': 'text/plain; charset=utf-8', 'x-content-type-options': 'nosniff' },
+    });
+  }
+  const res = new Response(asset.body, asset);
+  if (res.status === 200) res.headers.set('cache-control', 'public, max-age=31536000, immutable');
+  res.headers.set('x-content-type-options', 'nosniff');
+  return res;
+});
+
 app.notFound((c) => {
   if (c.req.path.startsWith('/api/')) return c.json({ error: { code: 'not_found', message: 'Unknown API route.' } }, 404);
   return c.env.ASSETS.fetch(c.req.raw);

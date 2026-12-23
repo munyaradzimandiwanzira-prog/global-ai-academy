@@ -1,7 +1,20 @@
 import { Component, type ReactNode } from 'react';
+import { failedModuleUrl } from '@/lib/chunks';
 
 interface State {
   error: Error | null;
+}
+
+/**
+ * Reloads after a failed chunk load. First the failed file is fetched again past the browser's
+ * cache: if a bad answer for it was cached during a deploy, that replaces it, so the reload works.
+ */
+export async function reloadFresh(message: string) {
+  const url = failedModuleUrl(message);
+  if (url && new URL(url).origin === location.origin) {
+    try { await fetch(url, { cache: 'reload', credentials: 'same-origin' }); } catch { /* offline: reload anyway */ }
+  }
+  location.reload();
 }
 
 /** Catches render errors (including failed lazy chunk loads after a deploy). */
@@ -25,7 +38,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
         <p className="mt-2 max-w-md text-muted-fg">
           {chunk ? 'We updated the Academy while you were learning. Reload to get the latest version.' : 'Reload the page to try again. Your progress is saved.'}
         </p>
-        <button onClick={() => location.reload()} className="btn-primary mt-6">Reload page</button>
+        <button onClick={() => (chunk ? void reloadFresh(this.state.error!.message) : location.reload())} className="btn-primary mt-6">Reload page</button>
       </div>
     );
   }
