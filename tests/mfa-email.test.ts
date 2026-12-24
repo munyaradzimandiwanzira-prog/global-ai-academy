@@ -31,7 +31,7 @@ describe('admin sign-in codes by email', () => {
   });
 
   it('masks the address it was sent to', () => {
-    expect(maskEmail('munyaradzimandiwanzira@gmail.com')).toBe('m•••a@gmail.com');
+    expect(maskEmail('tendai.moyo@gmail.com')).toBe('t•••o@gmail.com');
     expect(maskEmail('al@skurulearning.com')).toBe('a•@skurulearning.com');
   });
 

@@ -2,7 +2,7 @@
 
 A hands-on AI and software engineering school for Zimbabwean learners, from a child's first loop to lead AI platform engineer. It follows the W3Schools model (a tutorial with a live editor on every page, plus references, exercises, quizzes and certificates) and adds AI coaching, teacher-led classrooms and an animated Kids Zone.
 
-**Contact:** munyaradzimandiwanzira@gmail.com · WhatsApp +263 77 977 9062 · 7 Kenilworth Avenue, Highlands, Harare
+**Contact:** admin@skurulearning.com · WhatsApp +263 77 977 9062 · 7 Kenilworth Avenue, Highlands, Harare
 
 ## What is in it
 

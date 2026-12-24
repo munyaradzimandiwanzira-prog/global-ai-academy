@@ -7,7 +7,7 @@ export const SITE = {
   name: 'Global AI Academy',
   tagline: 'Learn to code. Build AI. Ship it from Zimbabwe to the world.',
   contact: {
-    email: 'munyaradzimandiwanzira@gmail.com',
+    email: 'admin@skurulearning.com',
     phone: '+263 77 977 9062',
     whatsapp: '+263779779062',
     address: '7 Kenilworth Avenue, Highlands, Harare, Zimbabwe',

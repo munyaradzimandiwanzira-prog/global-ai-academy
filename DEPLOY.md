@@ -88,10 +88,7 @@ Webhooks are checked with Paynow's SHA-512 hash and the paid amount must match b
 
 ## 7. Email (Brevo)
 
-Your Brevo account already has `munyaradzimandiwanzira@gmail.com` as a verified sender, so email works as soon as `BREVO_API_KEY` is set. For the best deliverability, later:
-
-1. Authenticate your own domain in Brevo (SPF, DKIM and DMARC records in Cloudflare DNS).
-2. Set `EMAIL_FROM` to an address on that domain and deploy again.
+Email is sent from `admin@skurulearning.com` (`EMAIL_FROM` in `wrangler.jsonc`). The skurulearning.com domain is authenticated in Brevo (DKIM and DMARC in Cloudflare DNS), so email works as soon as `BREVO_API_KEY` is set. Mail *to* admin@skurulearning.com arrives through Cloudflare Email Routing; the contact form and security reports go there (`SITE.contact.email` in `shared/config.ts`).
 
 ## Updating
 
