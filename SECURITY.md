@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Email **munyaradzimandiwanzira@gmail.com** with the subject `SECURITY`, steps to reproduce and the impact you expect. Please don't open a public GitHub issue, and don't access other people's data while testing. We aim to reply within 3 working days and to fix confirmed high-severity issues within 14 days.
+Email **admin@skurulearning.com** with the subject `SECURITY`, steps to reproduce and the impact you expect. Please don't open a public GitHub issue, and don't access other people's data while testing. We aim to reply within 3 working days and to fix confirmed high-severity issues within 14 days.
 
 ## How the platform is protected
 

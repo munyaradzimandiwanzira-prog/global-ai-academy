@@ -17,7 +17,7 @@ const id = Date.now();
 const admin = client(), learner = client(), teacher = client(), guest = client();
 // admin (ADMIN_EMAILS) signup
 // Admin is granted only after the listed address is verified (ADMIN_EMAILS secret in .dev.vars locally).
-const ADMIN = process.env.ADMIN_EMAIL ?? 'munyaradzimandiwanzira@gmail.com';
+const ADMIN = process.env.ADMIN_EMAIL ?? 'admin@skurulearning.com';
 let r = await admin('POST', '/api/auth/signup', { acceptTerms: true, name: 'Munya Admin', email: ADMIN, password: 'Passw0rd!x' });
 if (r.s === 201) {
   ok(r.j.user.role === 'student', 'unverified sign-up with the admin email is NOT admin');
