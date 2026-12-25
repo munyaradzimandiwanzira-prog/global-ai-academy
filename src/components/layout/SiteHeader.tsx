@@ -22,6 +22,7 @@ const PRACTICE_LINKS: [string, string, string][] = [
   ['/reference', 'References', 'Look up any function, tag or command'],
   ['/compiler/python', 'Online editors', 'Write and run code with nothing to install'],
   ['/lab', 'Graph Lab', 'Work placements: tickets from a real-looking company'],
+  ['/skills', 'Skills Exchange', 'AI agent skills checked for safety, free to download'],
   ['/certificates', 'Get certified', 'Pass an exam and share your certificate'],
 ];
 

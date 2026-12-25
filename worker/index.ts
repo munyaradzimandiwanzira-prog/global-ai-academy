@@ -36,6 +36,7 @@ import traffic from './routes/traffic';
 import highlights from './routes/highlights';
 import newsletter from './routes/newsletter';
 import papers from './routes/papers';
+import skills from './routes/skills';
 import { runDailyPapers } from './lib/papers';
 import { sandboxResponse } from './sandbox';
 import { withRanges } from './lib/ranges';
@@ -47,7 +48,8 @@ const tooLarge = (c: Parameters<Parameters<typeof bodyLimit>[0]['onError'] & {}>
 // Dictation uploads short audio clips; everything else stays small.
 app.use('/api/zuva/transcribe', bodyLimit({ maxSize: 4.5 * 1024 * 1024, onError: tooLarge }));
 app.use('/api/esl/hear', bodyLimit({ maxSize: 1.6 * 1024 * 1024, onError: tooLarge }));
-app.use('/api/*', async (c, next) => (c.req.path === '/api/zuva/transcribe' || c.req.path === '/api/esl/hear' ? next() : bodyLimit({ maxSize: 128 * 1024, onError: tooLarge })(c, next)));
+app.use('/api/skills/submit', bodyLimit({ maxSize: 640 * 1024, onError: tooLarge }));
+app.use('/api/*', async (c, next) => (c.req.path === '/api/zuva/transcribe' || c.req.path === '/api/esl/hear' || c.req.path === '/api/skills/submit' ? next() : bodyLimit({ maxSize: 128 * 1024, onError: tooLarge })(c, next)));
 app.use('/api/*', csrfMiddleware);
 app.use('/api/*', sessionMiddleware);
 app.use('/api/*', async (c, next) => {
@@ -84,6 +86,7 @@ app.route('/api/t', traffic);
 app.route('/api/highlights', highlights);
 app.route('/api/newsletter', newsletter);
 app.route('/api/papers', papers);
+app.route('/api/skills', skills);
 app.route('/api', pub);
 
 app.get('/sandbox/preview', () => sandboxResponse());

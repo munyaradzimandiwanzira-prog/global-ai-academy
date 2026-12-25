@@ -34,6 +34,10 @@ const Leaderboard = lazy(() => import('@/pages/Leaderboard'));
 const Verify = lazy(() => import('@/pages/Verify'));
 const PapersPage = lazy(() => import('@/pages/papers/PapersPage'));
 const PaperPage = lazy(() => import('@/pages/papers/PaperPage'));
+const SkillsHub = lazy(() => import('@/pages/skills/SkillsHub'));
+const SkillPage = lazy(() => import('@/pages/skills/SkillPage'));
+const SubmitSkill = lazy(() => import('@/pages/skills/SubmitSkill'));
+const MySkills = lazy(() => import('@/pages/skills/MySkills'));
 const Classes = lazy(() => import('@/pages/classroom/Classes'));
 const ClassroomPage = lazy(() => import('@/pages/classroom/ClassroomPage'));
 const AssignmentPage = lazy(() => import('@/pages/classroom/AssignmentPage'));
@@ -179,6 +183,9 @@ export default function App() {
           <Route path="verify" element={<Verify />} />
           <Route path="papers" element={<PapersPage />} />
           <Route path="papers/:id" element={<PaperPage />} />
+          <Route path="skills" element={<SkillsHub />} />
+          <Route path="skills/submit" element={<SubmitSkill />} />
+          <Route path="skills/:slug" element={<SkillPage />} />
           <Route path="verify/:id" element={<Verify />} />
           <Route path="contact" element={<Contact />} />
           <Route path="cambridge" element={<CambridgeHub />} />
@@ -209,6 +216,7 @@ export default function App() {
             <Route path="billing/return" element={<BillingReturn />} />
             <Route path="projects" element={<ProjectsPage />} />
             <Route path="capstone" element={<CapstonePage />} />
+            <Route path="skills/mine" element={<MySkills />} />
           </Route>
           <Route element={<RequireRole roles={['teacher', 'admin']} />}>
             <Route path="teach" element={<TeachHome />} />
