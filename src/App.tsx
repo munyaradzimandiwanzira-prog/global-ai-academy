@@ -34,6 +34,9 @@ const Leaderboard = lazy(() => import('@/pages/Leaderboard'));
 const Verify = lazy(() => import('@/pages/Verify'));
 const PapersPage = lazy(() => import('@/pages/papers/PapersPage'));
 const PaperPage = lazy(() => import('@/pages/papers/PaperPage'));
+const SecurityHub = lazy(() => import('@/pages/security/SecurityHub'));
+const SecurityCourse = lazy(() => import('@/pages/security/SecurityCourse'));
+const BriefPage = lazy(() => import('@/pages/security/BriefPage'));
 const Classes = lazy(() => import('@/pages/classroom/Classes'));
 const ClassroomPage = lazy(() => import('@/pages/classroom/ClassroomPage'));
 const AssignmentPage = lazy(() => import('@/pages/classroom/AssignmentPage'));
@@ -179,6 +182,9 @@ export default function App() {
           <Route path="verify" element={<Verify />} />
           <Route path="papers" element={<PapersPage />} />
           <Route path="papers/:id" element={<PaperPage />} />
+          <Route path="security" element={<SecurityHub />} />
+          <Route path="security/course" element={<SecurityCourse />} />
+          <Route path="security/:day" element={<BriefPage />} />
           <Route path="verify/:id" element={<Verify />} />
           <Route path="contact" element={<Contact />} />
           <Route path="cambridge" element={<CambridgeHub />} />

@@ -35,6 +35,8 @@ interface Env {
   PAPERS_HF_URL?: string;
   PAPERS_ARXIV_URL?: string;
   PAPERS_ARXIV_HTML_URL?: string;
+  /** Test only: every Security Watch source fetched from `${base}/<source id>` on a local mock. */
+  SECWATCH_SOURCE_BASE?: string;
   BREVO_API_KEY?: string;
   /** Brevo contact list for the newsletter (a number). Until set, confirmed sign-ups wait in D1. */
   BREVO_NEWSLETTER_LIST_ID?: string;
