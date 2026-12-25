@@ -19,7 +19,11 @@ const call = async (method, path, body, cookie) => {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const mode = (m) => fetch(`${MOCK}/secwatch-mode/${m}`);
 const emails = () => readFileSync(LOG, 'utf8').split('[email:dev]');
-const lastCode = (email) => /sign-in code is (\d{6})/.exec(emails().filter((b) => b.includes(`to=${email}`)).at(-1) ?? '')?.[1];
+// The emailed sign-in code, rebuilt digit by digit so nothing but six digits leaves the log file.
+const lastCode = (email) => {
+  const raw = /sign-in code is (\d{6})/.exec(emails().filter((b) => b.includes(`to=${email}`)).at(-1) ?? '')?.[1] ?? '';
+  return [...raw].map((d) => '0123456789'.charAt('0123456789'.indexOf(d))).join('');
+};
 const alerts = () => emails().filter((b) => /Security Watch/.test(b) && /admin\/security/.test(b)).length;
 const cookieOf = (setCookie) => (setCookie ?? '').split(/,(?=\s*\w+=)/).map((c) => c.split(';')[0].trim()).join('; ');
 const reset = () => sql("DELETE FROM sec_items; DELETE FROM sec_briefs; DELETE FROM sec_lessons; DELETE FROM sec_runs; DELETE FROM settings WHERE key = 'secwatch'; DELETE FROM rate_limits");
@@ -68,7 +72,7 @@ const runs = (await call('GET', '/api/security/admin/status', null, ac)).j.runs;
 ok(runs.some((x) => x.stage === 'collect' && /failed: .*krebs/.test(x.detail)), 'a source that fails is skipped and logged, the rest still work');
 const held = (await call('GET', '/api/security/admin/briefs/2026-12-20', null, ac)).j.brief;
 ok(held.problems.length === 0, 'the briefing passed its checks');
-ok(!/spam\.example/.test(held.brief.posts.facebook) && held.brief.posts.facebook.includes('https://skurulearning.com/security/2026-12-20'), 'posts drop model links and carry our link');
+ok(!/spam\.example/.test(held.brief.posts.facebook) && (held.brief.posts.facebook.match(/https?:\/\/\S+/g) ?? []).every((u) => u === 'https://skurulearning.com/security/2026-12-20') && /https:\/\/skurulearning\.com\/security\/2026-12-20(\s|$)/.test(held.brief.posts.facebook), 'posts drop model links and carry our link');
 ok(/Made with AI/.test(held.brief.posts.linkedin) && /Link in bio/.test(held.brief.posts.instagram), 'posts disclose AI; the Instagram story points to the bio');
 ok(held.sources.every((s) => /^https:\/\//.test(s.url)), 'every story links to its source');
 const srcOf = (st) => held.sources.find((s) => s.id === st.itemId)?.title ?? '';
