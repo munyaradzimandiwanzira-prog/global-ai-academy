@@ -38,6 +38,9 @@ const SkillsHub = lazy(() => import('@/pages/skills/SkillsHub'));
 const SkillPage = lazy(() => import('@/pages/skills/SkillPage'));
 const SubmitSkill = lazy(() => import('@/pages/skills/SubmitSkill'));
 const MySkills = lazy(() => import('@/pages/skills/MySkills'));
+const SecurityHub = lazy(() => import('@/pages/security/SecurityHub'));
+const SecurityCourse = lazy(() => import('@/pages/security/SecurityCourse'));
+const BriefPage = lazy(() => import('@/pages/security/BriefPage'));
 const Classes = lazy(() => import('@/pages/classroom/Classes'));
 const ClassroomPage = lazy(() => import('@/pages/classroom/ClassroomPage'));
 const AssignmentPage = lazy(() => import('@/pages/classroom/AssignmentPage'));
@@ -186,6 +189,9 @@ export default function App() {
           <Route path="skills" element={<SkillsHub />} />
           <Route path="skills/submit" element={<SubmitSkill />} />
           <Route path="skills/:slug" element={<SkillPage />} />
+          <Route path="security" element={<SecurityHub />} />
+          <Route path="security/course" element={<SecurityCourse />} />
+          <Route path="security/:day" element={<BriefPage />} />
           <Route path="verify/:id" element={<Verify />} />
           <Route path="contact" element={<Contact />} />
           <Route path="cambridge" element={<CambridgeHub />} />

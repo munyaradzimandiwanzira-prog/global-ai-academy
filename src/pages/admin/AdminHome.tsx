@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { NavLink, Route, Routes, Link } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { LayoutDashboard, Users, UserCheck, GraduationCap, CreditCard, Megaphone, Inbox, ScrollText, Search, Check, X, HeartPulse, Tag, HandHeart, ListOrdered, TrendingUp, BarChart, Table, Person, ShieldCheck } from '@/components/icons';
+import { LayoutDashboard, Users, UserCheck, GraduationCap, CreditCard, Megaphone, Inbox, ScrollText, Search, Check, X, HeartPulse, Tag, HandHeart, ListOrdered, TrendingUp, BarChart, Table, Person, Shield, ShieldCheck } from '@/components/icons';
 import type { PublicUser, PromoCode, Scholarship, WaitlistEntry } from '@shared/api-types';
 import { PLANS, type PlanId } from '@shared/config';
 import type { Role } from '@shared/rbac';
@@ -13,6 +13,7 @@ import { Avatar, Dialog, Empty, Field, Input, PageLoader, Select, Stat, Textarea
 import { cn, formatDate, formatDateTime, timeAgo } from '@/lib/utils';
 import { DataAdmin, FinanceAdmin, LearnerAdmin, TeachersAdmin, TrafficAdmin } from './AdminConsole';
 import SkillsAdmin from './SkillsAdmin';
+import SecurityAdmin from './SecurityAdmin';
 
 const NAV = [
   { to: '', label: 'Overview', icon: LayoutDashboard, end: true },
@@ -28,6 +29,7 @@ const NAV = [
   { to: 'waitlist', label: 'Premium waitlist', icon: ListOrdered },
   { to: 'announcements', label: 'Announcements', icon: Megaphone },
   { to: 'skills', label: 'Skills Exchange', icon: ShieldCheck },
+  { to: 'security', label: 'Security Watch', icon: Shield },
   { to: 'inbox', label: 'Contact inbox', icon: Inbox },
   { to: 'data', label: 'Data', icon: Table },
   { to: 'audit', label: 'Audit log', icon: ScrollText },
@@ -63,6 +65,7 @@ export default function AdminHome() {
           <Route path="waitlist" element={<WaitlistAdmin />} />
           <Route path="announcements" element={<AnnouncementsAdmin />} />
           <Route path="skills" element={<SkillsAdmin />} />
+          <Route path="security" element={<SecurityAdmin />} />
           <Route path="inbox" element={<InboxAdmin />} />
           <Route path="audit" element={<AuditAdmin />} />
         </Routes>

@@ -16,7 +16,7 @@ const TILES = [
 /** Everything else, in three short groups that open on tap. */
 const GROUPS: { title: string; links: [string, string][] }[] = [
   { title: 'Learn', links: [['/start', 'Where to start'], ['/cambridge', 'Cambridge courses'], ['/languages', 'Chinese ⇄ English'], ['/careers', 'Career paths'], ['/tutorials', 'All tutorials']] },
-  { title: 'Practise', links: [['/exercises', 'Exercises'], ['/quiz', 'Quizzes'], ['/challenges', 'Code challenges'], ['/reference', 'References'], ['/compiler/python', 'Online editors'], ['/lab', 'Graph Lab'], ['/skills', 'Skills Exchange'], ['/certificates', 'Get certified']] },
+  { title: 'Practise', links: [['/exercises', 'Exercises'], ['/quiz', 'Quizzes'], ['/challenges', 'Code challenges'], ['/reference', 'References'], ['/compiler/python', 'Online editors'], ['/lab', 'Graph Lab'], ['/security', 'Security Watch'], ['/skills', 'Skills Exchange'], ['/certificates', 'Get certified']] },
   { title: 'Academy', links: [['/pricing', 'Plans'], ['/teachers', 'For teachers'], ['/classes', 'Classrooms'], ['/leaderboard', 'Leaderboard'], ['/contact', 'Contact']] },
 ];
 

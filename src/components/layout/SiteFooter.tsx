@@ -12,7 +12,7 @@ const COLUMNS: { title: string; links: [string, string][] }[] = [
   },
   {
     title: 'Practise',
-    links: [['/start', 'Where to start'], ['/reference', 'References'], ['/exercises', 'Exercises'], ['/quiz', 'Quizzes'], ['/challenges', 'Code challenges'], ['/compiler/python', 'Online editors'], ['/kids', 'Kids Zone'], ['/papers', 'Papers of the day'], ['/skills', 'Skills Exchange']],
+    links: [['/start', 'Where to start'], ['/reference', 'References'], ['/exercises', 'Exercises'], ['/quiz', 'Quizzes'], ['/challenges', 'Code challenges'], ['/compiler/python', 'Online editors'], ['/kids', 'Kids Zone'], ['/papers', 'Papers of the day'], ['/security', 'Security Watch'], ['/skills', 'Skills Exchange']],
   },
   {
     title: 'Academy',
