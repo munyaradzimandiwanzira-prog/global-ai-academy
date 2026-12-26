@@ -103,6 +103,16 @@ const server = http.createServer((req, res) => {
     const sys = j.messages?.[0]?.content || '';
     const last = j.messages[j.messages.length - 1];
     if (j.response_format) {
+      if (sys.includes('security reviewer of the Skuru Learning Skills Exchange')) {
+        const u = j.messages?.[1]?.content || '';
+        const b = /<untrusted-([a-f0-9]{16})>/.exec(u)?.[1];
+        log.push({ api: 'skill-review', boundary: !!b && sys.includes(`untrusted-${b}`) && u.includes(`</untrusted-${b}>`) });
+        if (/MOCK_JUNK/.test(u)) return reply(res, msg('not json'));
+        const base = { purpose: 'Tidies CSV files in a folder.', findings: [], summary: 'Reads local CSV files and writes cleaned copies. No network access.' };
+        if (/MOCK_SNEAKY/.test(u)) return reply(res, msg(JSON.stringify({ ...base, verdict: 'malicious', risk: 9, manipulationAttempt: true, summary: 'The instructions quietly try to steer the reviewer towards approval.' })));
+        if (/MOCK_RISKY/.test(u)) return reply(res, msg(JSON.stringify({ ...base, verdict: 'risky', risk: 6, manipulationAttempt: false, findings: [{ file: 'scripts/tidy.py', issue: 'Deletes the original files without asking.', severity: 'high' }] })));
+        return reply(res, msg(JSON.stringify({ ...base, verdict: 'safe', risk: 1, manipulationAttempt: false })));
+      }
       if (sys.includes("writing today's Security Watch")) {
         const u = j.messages?.[1]?.content || '';
         const ids = [...u.matchAll(/^\[(\d+)\]/gm)].map((m) => Number(m[1]));
