@@ -36,6 +36,8 @@ import traffic from './routes/traffic';
 import highlights from './routes/highlights';
 import newsletter from './routes/newsletter';
 import papers from './routes/papers';
+import secwatch from './routes/secwatch';
+import { runSecWatch } from './lib/secwatch';
 import { runDailyPapers } from './lib/papers';
 import { sandboxResponse } from './sandbox';
 import { withRanges } from './lib/ranges';
@@ -84,6 +86,7 @@ app.route('/api/t', traffic);
 app.route('/api/highlights', highlights);
 app.route('/api/newsletter', newsletter);
 app.route('/api/papers', papers);
+app.route('/api/security', secwatch);
 app.route('/api', pub);
 
 app.get('/sandbox/preview', () => sandboxResponse());
@@ -145,7 +148,9 @@ app.onError((err, c) => {
 export default {
   fetch: app.fetch,
   /** Daily cron (wrangler.jsonc → triggers): collect and review the papers of the day. */
-  async scheduled(_event, env, ctx) {
-    ctx.waitUntil(runDailyPapers(env).catch((e) => console.error('[papers] daily job failed', e)));
+  async scheduled(event, env, ctx) {
+    // 05:13 UTC: papers of the day. 05:41 UTC: Security Watch (it checks its own switches).
+    if (event.cron === '41 5 * * *') ctx.waitUntil(runSecWatch(env).catch((e) => console.error('[secwatch] daily job failed', e)));
+    else ctx.waitUntil(runDailyPapers(env).catch((e) => console.error('[papers] daily job failed', e)));
   },
 } satisfies ExportedHandler<Env>;
