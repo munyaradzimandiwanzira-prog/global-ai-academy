@@ -5,6 +5,7 @@
  */
 import { useRef } from 'react';
 import * as THREE from 'three';
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import type { Beam, BridgeLevel, Node } from '../games/engines/bridge';
 import { Stage3D, damp, type StageContext } from './Stage3D';
 import { M, boulderGeometry, instanced, msasaGeometry, terrain, truck } from './models';
@@ -42,7 +43,13 @@ function build(ctx: StageContext, first: BridgeProps) {
   scene.add(floor);
   // The river, with gentle moving waves.
   const waterGeo = new THREE.PlaneGeometry(L.gap, 40, 40, 60).rotateX(-Math.PI / 2);
-  const water = new THREE.Mesh(waterGeo, M.water());
+  // Planar reflection: a mirror under the river shows the bridge upside down, and the moving
+  // wave mesh on top (mostly see-through) breaks it up like real water.
+  const mirror = new Reflector(new THREE.PlaneGeometry(L.gap, 40), { color: new THREE.Color('#6f9cc4'), textureWidth: 1024, textureHeight: 1024, clipBias: 0.003 });
+  mirror.rotation.x = -Math.PI / 2;
+  mirror.position.set(L.gap / 2, -3.62, 0);
+  scene.add(mirror);
+  const water = new THREE.Mesh(waterGeo, new THREE.MeshPhysicalMaterial({ color: '#2f78b8', roughness: 0.15, transparent: true, opacity: 0.35, clearcoat: 1, depthWrite: false }));
   water.position.set(L.gap / 2, -3.6, 0);
   water.receiveShadow = true;
   scene.add(water);
@@ -122,12 +129,12 @@ function build(ctx: StageContext, first: BridgeProps) {
         j.y = damp(j.y, n.y - sag, 7, dt);
         j.m.position.y = j.back.position.y = j.y;
         const isSel = p.sel === n.id, isWob = p.wobbly.includes(n.id);
-        j.mat.color.set(isSel ? '#f7c35c' : n.anchor ? '#142b52' : isWob ? '#e2553e' : '#e9eef3');
-        j.mat.emissive.set(isSel ? '#f2a400' : isWob ? '#ff3b20' : '#000000');
-        j.mat.emissiveIntensity = isSel ? 1.1 : isWob ? 0.8 + Math.sin(time * 10) * 0.7 : 0;
         // Joints no beam uses yet are small and faint, so the bridge itself stands out.
         const used = n.anchor || isSel || p.beams.some((b) => b.a === n.id || b.b === n.id);
         j.mat.opacity = used ? 1 : 0.5;
+        j.mat.color.set(isSel ? '#f7c35c' : n.anchor ? '#142b52' : isWob ? '#e2553e' : used ? '#e9eef3' : '#aab6c2');
+        j.mat.emissive.set(isSel ? '#f2a400' : isWob ? '#ff3b20' : '#000000');
+        j.mat.emissiveIntensity = isSel ? 1.1 : isWob ? 0.8 + Math.sin(time * 10) * 0.7 : 0;
         const sc = (n.anchor ? 1.25 : used ? 1 : 0.7) * (isWob ? 1 + Math.abs(Math.sin(time * 5)) * 0.35 : isSel ? 1.25 : 1);
         j.m.scale.setScalar(sc); j.back.scale.setScalar(sc);
       });

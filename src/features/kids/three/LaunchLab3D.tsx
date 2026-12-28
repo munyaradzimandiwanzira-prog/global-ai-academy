@@ -197,6 +197,7 @@ export default function LaunchLab3D({ props, onFallback }: { props: LaunchProps;
       props={props}
       dof={{ aperture: 0.00018, maxblur: 0.005 }}
       bloom={{ strength: 0.55, radius: 0.4, threshold: 0.94 }}
+      godRays={props.world.g < 5 ? false : { strength: 0.35, threshold: 0.78 }}
       onFallback={onFallback}
     />
   );

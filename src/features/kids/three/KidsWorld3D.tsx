@@ -7,6 +7,7 @@
  */
 import { useEffect, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { Stage3D, damp, type StageContext } from './Stage3D';
 import { M, baobab, balancingRocks, boulderGeometry, conicalTower, instanced, msasaGeometry, terrain, terrainHeight, zuvaRobot } from './models';
 import { grass, makeNoise, soil } from './textures';
@@ -25,7 +26,9 @@ function build(ctx: StageContext) {
   ].map(([x, y, z]) => new THREE.Vector3(x, y, z)), false, 'catmullrom', 0.4);
   const samples = road.getSpacedPoints(400);
   const distToRoad = (x: number, z: number) => { let d = Infinity; for (let i = 0; i < samples.length; i += 4) { const p = samples[i]!; d = Math.min(d, Math.hypot(p.x - x, p.z - z)); } return d; };
-  const flat = (x: number, z: number) => THREE.MathUtils.smoothstep(distToRoad(x, z), 3, 12);
+  // A small dam beside the road: the ground is flattened round it so the water sits level.
+  const POND = new THREE.Vector3(-11, 0, -14), POND_R = 6.5;
+  const flat = (x: number, z: number) => THREE.MathUtils.smoothstep(Math.min(distToRoad(x, z), Math.hypot(x - POND.x, z - POND.z) - POND_R + 3), 3, 12);
 
   scene.background = new THREE.Color('#f3c99a');
   scene.fog = new THREE.Fog('#e9c9a2', 70, 230);
@@ -65,11 +68,23 @@ function build(ctx: StageContext) {
   roadGeo.setAttribute('uv', new THREE.Float32BufferAttribute(ruv, 2));
   roadGeo.setIndex(ri);
   roadGeo.computeVertexNormals();
-  const roadMesh = new THREE.Mesh(roadGeo, new THREE.MeshStandardMaterial({ map: s.map, normalMap: s.normalMap, roughness: 0.95, color: '#d08a58' }));
+  // Just after rain: a clearcoat gives the red earth a wet sheen that catches the sky and the sun.
+  const roadMesh = new THREE.Mesh(roadGeo, new THREE.MeshPhysicalMaterial({ map: s.map, normalMap: s.normalMap, roughness: 0.6, color: '#c27a4c', clearcoat: 0.8, clearcoatRoughness: 0.12 }));
   roadMesh.position.y = 0.06;
   roadMesh.receiveShadow = true;
   scene.add(roadMesh);
   const groundY = (x: number, z: number) => terrainHeight(x, z + 30, HEIGHT, flat(x, z));
+
+  // Planar reflection: the dam is a real mirror of the scene (rendered from below the water),
+  // tinted brown-green like Zimbabwean dam water, with a granite rim.
+  const pond = new Reflector(new THREE.CircleGeometry(POND_R, 64), { color: new THREE.Color('#7f9a8c'), textureWidth: 1024, textureHeight: 1024, clipBias: 0.003 });
+  pond.rotation.x = -Math.PI / 2;
+  pond.position.set(POND.x, groundY(POND.x, POND.z) + 0.12, POND.z);
+  scene.add(pond);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(POND_R, 0.35, 8, 64).rotateX(Math.PI / 2), M.granite());
+  rim.position.copy(pond.position);
+  rim.receiveShadow = true;
+  scene.add(rim);
 
   // A msasa woodland: hundreds of trees, two instanced draw calls, autumn reds mixed in (msasa leaves turn red in spring).
   const { trunk, crown } = msasaGeometry();
@@ -158,6 +173,7 @@ function build(ctx: StageContext) {
       stops.forEach((s, i) => { s.ring.rotation.x = time * 0.9 + i; s.ring.rotation.y = time * 0.6; s.orb.position.y += Math.sin(time * 2 + i) * 0.002; });
     },
     focus: () => zuva.position,
+    lightSource: () => sunDisc.position,
   };
 }
 
@@ -186,7 +202,7 @@ export default function KidsWorld3D({ children, onFallback }: { children: ReactN
   return (
     <section ref={section} className={still ? 'relative' : 'relative h-[220vh]'} aria-label="Kids Zone">
       <div className={still ? 'relative h-[78vh] min-h-[520px]' : 'sticky top-0 h-screen min-h-[520px]'}>
-        <Stage3D className="absolute inset-0" setup={(ctx) => build(ctx)} props={{ progress }} dof={{ aperture: 0.00009, maxblur: 0.0045 }} bloom={{ strength: 0.55, radius: 0.5, threshold: 0.92 }} exposure={0.95} onFallback={onFallback} />
+        <Stage3D className="absolute inset-0" setup={(ctx) => build(ctx)} props={{ progress }} dof={{ aperture: 0.00009, maxblur: 0.0045 }} bloom={{ strength: 0.55, radius: 0.5, threshold: 0.92 }} exposure={0.95} godRays={{ strength: 0.5, threshold: 0.7 }} onFallback={onFallback} />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-[#D6EBE8]" aria-hidden="true" />
         <div className="relative h-full">{children}</div>
       </div>

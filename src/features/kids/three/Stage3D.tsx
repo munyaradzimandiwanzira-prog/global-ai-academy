@@ -19,6 +19,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { isForced3D, markSlow, prefersReducedMotion } from './capability';
+import { godRaysPass, gradePass, ZIM_GOLDEN, type Grade } from './passes';
 
 export interface StageContext {
   scene: THREE.Scene;
@@ -37,6 +38,8 @@ export interface SceneHandle<P> {
   update?: (props: P, dt: number, t: number) => void;
   /** World point the depth of field should keep sharp. */
   focus?: () => THREE.Vector3 | null;
+  /** Where the light shafts come from (world space). Defaults to far along the sun's direction. */
+  lightSource?: () => THREE.Vector3;
   dispose?: () => void;
 }
 
@@ -50,11 +53,15 @@ export interface Stage3DProps<P> {
   dof?: { aperture: number; maxblur: number } | false;
   bloom?: { strength: number; radius: number; threshold: number } | false;
   exposure?: number;
+  /** Screen-space volumetric light shafts from the sun. */
+  godRays?: { strength: number; threshold: number } | false;
+  /** Colour grade applied after tone mapping. */
+  grade?: Grade | false;
   onFallback?: (reason: string) => void;
   onPointer?: (e: PointerEvent, ctx: StageContext) => void;
 }
 
-export function Stage3D<P>({ setup, props, className, background = '#cfe8f2', fog, dof = { aperture: 0.00025, maxblur: 0.006 }, bloom = { strength: 0.7, radius: 0.5, threshold: 0.92 }, exposure = 1.05, onFallback, onPointer }: Stage3DProps<P>) {
+export function Stage3D<P>({ setup, props, className, background = '#cfe8f2', fog, dof = { aperture: 0.00025, maxblur: 0.006 }, bloom = { strength: 0.7, radius: 0.5, threshold: 0.92 }, exposure = 1.05, godRays = false, grade = ZIM_GOLDEN, onFallback, onPointer }: Stage3DProps<P>) {
   const host = useRef<HTMLDivElement>(null);
   const propsRef = useRef(props);
   propsRef.current = props;
@@ -139,9 +146,13 @@ export function Stage3D<P>({ setup, props, className, background = '#cfe8f2', fo
     composer.addPass(new RenderPass(scene, camera));
     const bokeh = dof ? new BokehPass(scene, camera, { focus: 20, aperture: dof.aperture, maxblur: dof.maxblur }) : null;
     if (bokeh) composer.addPass(bokeh);
+    const rays = godRays ? godRaysPass() : null;
+    if (rays) { rays.uniforms.strength!.value = godRays ? godRays.strength : 0; rays.uniforms.threshold!.value = godRays ? godRays.threshold : 1; composer.addPass(rays); }
     const bloomPass = bloom ? new UnrealBloomPass(new THREE.Vector2(256, 256), bloom.strength, bloom.radius, bloom.threshold) : null;
     if (bloomPass) composer.addPass(bloomPass);
     composer.addPass(new OutputPass());
+    const gradeP = grade ? gradePass(grade) : null;
+    if (gradeP) composer.addPass(gradeP);
 
     const resize = () => {
       const w = Math.max(1, el.clientWidth), h = Math.max(1, el.clientHeight);
@@ -166,7 +177,7 @@ export function Stage3D<P>({ setup, props, className, background = '#cfe8f2', fo
     renderer.domElement.addEventListener('webglcontextlost', lost);
 
     const clock = new THREE.Timer();
-    const focusPoint = new THREE.Vector3();
+    const focusPoint = new THREE.Vector3(), sunFar = new THREE.Vector3(), sunNdc = new THREE.Vector3();
     let frames = 0, slowFrames = 0, raf = 0, stopped = false;
     const watchSlow = !isForced3D();
     const loop = (now: number) => {
@@ -180,6 +191,15 @@ export function Stage3D<P>({ setup, props, className, background = '#cfe8f2', fo
         const f = handle.focus?.();
         if (f) (bokeh.uniforms as unknown as { focus: { value: number } }).focus.value = camera.position.distanceTo(focusPoint.copy(f));
       }
+      if (rays) {
+        // Project the light source to the screen; fade the shafts out when it's behind the camera or far off screen.
+        const src = handle.lightSource?.() ?? sunFar.copy(sun.position).sub(sun.target.position).normalize().multiplyScalar(400).add(camera.position);
+        const ndc = sunNdc.copy(src).project(camera);
+        rays.uniforms.sun!.value.set(ndc.x * 0.5 + 0.5, ndc.y * 0.5 + 0.5);
+        const off = Math.max(Math.abs(ndc.x), Math.abs(ndc.y));
+        rays.uniforms.visible!.value = ndc.z > 1 ? 0 : THREE.MathUtils.clamp(1.6 - off * 0.6, 0, 1);
+      }
+      if (gradeP) gradeP.uniforms.time!.value = (gradeP.uniforms.time!.value + dt) % 100;
       composer.render(dt);
       // Frame check: after a short warm-up, if most frames take over 45 ms (under ~22 fps), give up.
       frames++;
