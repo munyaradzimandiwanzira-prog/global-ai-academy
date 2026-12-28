@@ -25,8 +25,8 @@ export function SearchDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   return (
     <RDialog.Root open={open} onOpenChange={onOpenChange}>
       <RDialog.Portal>
-        <RDialog.Overlay className="fixed inset-0 z-50 bg-ink-900/50 backdrop-blur-[2px]" />
-        <RDialog.Content className="fixed left-1/2 top-[12vh] z-50 w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
+        <RDialog.Overlay className="glass-scrim fixed inset-0 z-50" />
+        <RDialog.Content className="fixed left-1/2 top-[12vh] z-50 w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-2xl glass-thick shadow-2xl">
           <RDialog.Title className="sr-only">Search tutorials</RDialog.Title>
           <RDialog.Description className="sr-only">Type to search lessons across every track</RDialog.Description>
           <div className="flex items-center gap-3 border-b border-border px-4">

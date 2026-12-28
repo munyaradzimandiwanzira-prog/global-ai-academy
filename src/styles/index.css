@@ -98,7 +98,7 @@
   /* outlined */
   .btn-outline { @apply btn border-[1.5px] border-ink/80 bg-transparent text-ink hover:bg-ink/[.06] dark:border-sand/70 dark:text-sand dark:hover:bg-white/[.06]; }
   .btn-outline-run { @apply btn border-[1.5px] border-teal bg-transparent text-teal-600 hover:bg-teal/[.08] dark:text-teal-400; }
-  .btn-outline-light { @apply btn border-[1.5px] border-white/70 bg-transparent text-white hover:bg-white/10; }
+  .btn-outline-light { @apply btn border-[1.5px] border-white/60 bg-white/[0.06] text-white hover:bg-white/[0.14]; -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .18); }
   /* text */
   .btn-ghost { @apply btn bg-transparent px-3 text-fg hover:bg-fg/[.07]; }
   .btn-text-run { @apply btn bg-transparent px-3 text-teal-600 hover:bg-teal/[.08] dark:text-teal-400; }
@@ -165,6 +165,76 @@
     color: currentColor;
     user-select: none;
     speak: never;
+  }
+}
+
+/*
+ * Frosted glass, in the spirit of iOS materials. Used only on surfaces that float over moving
+ * content (sticky bars, menus, sheets, dialogs, toasts, controls over imagery), never on reading
+ * surfaces. Three thicknesses, like iOS: thin for bars that show what scrolls beneath, regular for
+ * menus, thick for sheets and dialogs where text must stay crisp.
+ * Layers: a tinted fill, a blur with extra saturation (the "vibrancy" that keeps colours alive behind
+ * the glass), a faint grain so the blur never bands, a bright top edge like light catching the rim,
+ * and a soft shadow.
+ * Fallbacks: with no backdrop-filter, or when the user asks for less transparency, each material
+ * becomes solid, so contrast never depends on what is behind it.
+ */
+@layer components {
+  .glass-thin, .glass, .glass-thick, .glass-ink, .glass-ink-thick, .glass-scrim {
+    --glass-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+    background-image: var(--glass-grain);
+    background-color: var(--glass-fill);
+  }
+  .glass-thin {
+    --glass-fill: hsl(var(--card) / 0.8);
+    --glass-filter: blur(18px) saturate(180%);
+    box-shadow: inset 0 -1px 0 hsl(var(--border) / 0.7), 0 1px 0 hsl(0 0% 100% / 0.35) inset;
+  }
+  .glass {
+    --glass-fill: hsl(var(--card) / 0.74);
+    --glass-filter: blur(24px) saturate(180%);
+    border: 1px solid hsl(0 0% 100% / 0.55);
+    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.7), 0 18px 48px -16px hsl(218 61% 14% / 0.32), 0 2px 8px -2px hsl(218 61% 14% / 0.12);
+  }
+  .glass-thick {
+    --glass-fill: hsl(var(--card) / 0.86);
+    --glass-filter: blur(32px) saturate(160%);
+    border: 1px solid hsl(0 0% 100% / 0.6);
+    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.75), 0 30px 80px -24px hsl(218 61% 14% / 0.45);
+  }
+  /* Navy glass for bars and controls over the dark brand sections. */
+  .glass-ink, .glass-ink-thick {
+    --glass-fill: hsl(220 52% 7% / 0.78);
+    --glass-filter: blur(20px) saturate(170%);
+    border-color: hsl(0 0% 100% / 0.1);
+    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.08);
+  }
+  .glass-ink-thick { --glass-fill: hsl(220 52% 7% / 0.9); --glass-filter: blur(28px) saturate(160%); }
+  /* The dimmed, blurred page behind a dialog. */
+  .glass-scrim {
+    --glass-fill: hsl(220 52% 7% / 0.34);
+    --glass-filter: blur(10px) saturate(140%);
+    background-image: none;
+  }
+  .dark .glass-thin { --glass-fill: hsl(var(--card) / 0.62); box-shadow: inset 0 -1px 0 hsl(var(--border) / 0.8), 0 1px 0 hsl(0 0% 100% / 0.05) inset; }
+  .dark .glass { --glass-fill: hsl(var(--card) / 0.66); border-color: hsl(0 0% 100% / 0.1); box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.1), 0 24px 60px -20px hsl(0 0% 0% / 0.7); }
+  .dark .glass-thick { --glass-fill: hsl(var(--card) / 0.82); border-color: hsl(0 0% 100% / 0.1); box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.1), 0 30px 80px -24px hsl(0 0% 0% / 0.8); }
+  .dark .glass-scrim { --glass-fill: hsl(220 60% 3% / 0.5); }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass-thin, .glass, .glass-thick { --glass-fill: hsl(var(--card)); }
+    .glass-ink, .glass-ink-thick { --glass-fill: hsl(220 52% 7% / 0.97); }
+    .glass-scrim { --glass-fill: hsl(220 52% 7% / 0.55); }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .glass-thin, .glass, .glass-thick { --glass-fill: hsl(var(--card)); --glass-filter: none; }
+    .glass-ink, .glass-ink-thick { --glass-fill: hsl(220 52% 7%); --glass-filter: none; }
+    .glass-scrim { --glass-fill: hsl(220 52% 7% / 0.6); --glass-filter: none; }
+  }
+  @media (forced-colors: active) {
+    .glass-thin, .glass, .glass-thick, .glass-ink, .glass-ink-thick { background: Canvas; -webkit-backdrop-filter: none; backdrop-filter: none; }
   }
 }
 

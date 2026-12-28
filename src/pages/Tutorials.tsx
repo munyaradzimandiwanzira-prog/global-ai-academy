@@ -70,7 +70,7 @@ export default function Tutorials() {
       </section>
 
       {/* Topic jump links + level filter */}
-      <div className="sticky top-[98px] z-20 -mx-4 mt-10 border-y border-border bg-bg/95 px-4 py-3 backdrop-blur-sm supports-[backdrop-filter]:bg-bg/80">
+      <div className="glass-thin sticky top-[98px] z-20 -mx-4 mt-10 border-y border-border px-4 py-3">
         <nav aria-label="Jump to a topic" className="flex gap-1.5 overflow-x-auto scrollbar-none">
           {groups.map((g) => (
             <a key={g.category} href={`#${g.category}`} className="shrink-0 rounded-full border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted">

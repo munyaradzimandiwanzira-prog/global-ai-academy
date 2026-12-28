@@ -112,7 +112,7 @@ export function CategoryBar() {
 
   return (
     <div ref={root} className="relative" onPointerLeave={leaveAll} onPointerEnter={stay}>
-      <div className="relative z-10 border-t border-white/[0.06] bg-ink-900 text-white dark:bg-night">
+      <div className="glass-ink relative z-10 border-t border-white/[0.06] text-white">
         <nav aria-label="Learning paths" className="container">
           <div className="-mx-3 flex items-center">
             {aiml && trigger(aiml)}
@@ -144,7 +144,7 @@ export function CategoryBar() {
         role="region"
         aria-label={open === 'cambridge' ? 'Cambridge' : active?.label ?? 'Learning paths'}
         hidden={!open}
-        className="absolute inset-x-0 top-full z-10 max-h-[calc(100vh-7rem)] origin-top animate-menu-drop overflow-y-auto overscroll-contain bg-ink-900 text-white shadow-[0_24px_48px_-12px_rgba(6,14,30,.55)] motion-reduce:animate-none dark:bg-night"
+        className="absolute inset-x-0 top-full z-10 max-h-[calc(100vh-7rem)] origin-top animate-menu-drop overflow-y-auto overscroll-contain glass-ink-thick text-white shadow-[0_24px_48px_-12px_rgba(6,14,30,.55)] motion-reduce:animate-none dark:bg-night"
       >
         {open && intro && (
           <div className="container grid gap-10 pb-12 pt-9 lg:grid-cols-[minmax(0,18rem)_1fr] xl:gap-16">

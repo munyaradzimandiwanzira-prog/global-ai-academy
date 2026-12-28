@@ -88,7 +88,7 @@ export function Showcase({ slides, interval = 9000, label = 'Explore Skuru Learn
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setFocused(false); }}
     >
       {/* Rail: numbered tabs with a filling bar, plus pause and arrows. */}
-      <div className="sticky top-16 z-30 border-b border-border bg-[#07090D]/95 text-white backdrop-blur md:top-[110px]">
+      <div className="sticky top-16 z-30 glass-ink border-b border-white/10 text-white md:top-[110px]">
         <div className="container flex items-center gap-2 py-2">
           <p className="hidden shrink-0 pr-2 font-mono text-[11px] uppercase tracking-[0.2em] text-white/45 xl:block" aria-hidden="true">
             Explore <span className="text-[#D4A64A]">{String(active + 1).padStart(2, '0')}</span> / {String(n).padStart(2, '0')}

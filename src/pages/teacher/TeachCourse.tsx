@@ -82,7 +82,7 @@ function LessonEditor({ courseId, lessonId, onSaved, onDeleted }: { courseId: st
         {l.checks.length < 12 && <div className="flex flex-wrap gap-2">{(['mcq', 'numeric', 'short'] as const).map((k) => <button key={k} type="button" className="btn-outline btn-sm" onClick={() => set({ checks: [...l.checks, blank(k, Date.now() % 100000)] })}><Plus /> {TYPE_LABEL[k]}</button>)}</div>}
       </section>
 
-      <div className="sticky bottom-0 z-10 -mx-4 flex items-center gap-2 border-t border-border bg-granite/95 px-4 py-3 backdrop-blur dark:bg-night/95">
+      <div className="glass-thin sticky bottom-0 z-10 -mx-4 flex items-center gap-2 border-t border-border px-4 py-3">
         <button type="button" className="btn-ghost text-red-700 dark:text-red-300" onClick={() => { if (window.confirm(`Delete “${l.title}”? Learners’ progress on it goes too.`)) remove.mutate(); }}><Trash2 /> Delete lesson</button>
         <span className="ml-auto text-sm text-muted-fg" aria-live="polite">{dirty ? 'Unsaved changes' : 'Saved'}</span>
         <button type="button" className="btn-primary" onClick={() => save.mutate()} disabled={!dirty || videoBad || save.isPending} aria-busy={save.isPending || undefined}>Save lesson</button>
