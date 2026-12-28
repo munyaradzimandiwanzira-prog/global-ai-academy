@@ -34,7 +34,7 @@ const PRACTICE_LINKS: [string, string, string][] = [
  */
 function PracticeMenu({ onClose }: { onClose: () => void }) {
   return (
-    <div className="absolute inset-x-0 top-full z-40 border-b border-border bg-card shadow-float">
+    <div className="glass-thick absolute inset-x-0 top-full z-40 !border-x-0 !border-t-0">
       <ul className="container grid gap-x-6 gap-y-1 py-6 sm:grid-cols-2 lg:grid-cols-4">
         {PRACTICE_LINKS.map(([to, label, blurb]) => (
           <li key={to}>
@@ -68,7 +68,7 @@ function UserMenu() {
         <ChevronDown className="h-4 w-4 text-muted-fg" />
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-64 rounded-2xl bg-card p-2 shadow-float" onClick={() => setOpen(false)}>
+        <div role="menu" className="glass absolute right-0 top-full z-50 mt-2 w-64 rounded-2xl p-2" onClick={() => setOpen(false)}>
           <div className="border-b border-border px-3 pb-2.5 pt-1">
             <div className="truncate font-semibold">{user.name}</div>
             <div className="truncate text-xs text-muted-fg">{user.email}</div>
@@ -126,7 +126,9 @@ export function SiteHeader() {
     <>
     <header className="sticky top-0 z-40">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-card focus:px-3 focus:py-2">Skip to content</a>
-      <div className="relative border-b border-border bg-card">
+      <div className="relative isolate z-20">
+        {/* The frost is its own layer: a blurred parent would trap the fixed mobile menu and stop nested menus from blurring. */}
+        <div aria-hidden className="glass-thin pointer-events-none absolute inset-0 -z-10" />
         <div className="container flex h-16 items-center gap-3">
           <Link to="/" aria-label="Global AI Academy home" className="mr-2 shrink-0"><Logo className="hidden sm:flex" /><Logo compact className="sm:hidden" /></Link>
           <nav className="hidden items-center lg:flex" aria-label="Main">

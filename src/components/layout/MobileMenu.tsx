@@ -40,7 +40,7 @@ export function MobileMenu({ onClose, onSearch, returnFocus }: { onClose: () => 
   }, [onClose, returnFocus]);
 
   return (
-    <div ref={panel} id="mobile-menu" className="fixed inset-x-0 bottom-0 top-16 z-40 flex flex-col bg-card animate-menu-drop motion-reduce:animate-none lg:hidden">
+    <div ref={panel} id="mobile-menu" className="fixed inset-x-0 bottom-0 top-16 z-40 flex flex-col glass-thick !rounded-none !border-0 animate-menu-drop motion-reduce:animate-none lg:hidden">
       <nav aria-label="Mobile" className="flex-1 overflow-y-auto overscroll-contain">
         <div className="container space-y-6 py-5">
           <button type="button" onClick={() => { onClose(); onSearch(); }} className="flex h-12 w-full items-center gap-3 rounded-full bg-granite-100 px-4 text-left text-[15px] text-fg/70 dark:bg-night-700">

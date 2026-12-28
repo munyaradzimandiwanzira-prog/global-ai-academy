@@ -92,7 +92,7 @@ function Taking({ t, onDone }: { t: Extract<Take, { done: false }>; onDone: () =
   const left = deadline ? deadline - now : null;
   return (
     <>
-      <div className="sticky top-16 z-10 -mx-4 mb-4 flex items-center gap-3 border-b border-border bg-granite/95 px-4 py-2 backdrop-blur dark:bg-night/95">
+      <div className="glass-thin sticky top-16 z-10 -mx-4 mb-4 flex items-center gap-3 border-b border-border px-4 py-2">
         <span className="text-[15px] font-medium tabular-nums">{answered} of {t.questions.length} answered</span>
         {left != null && <span role="timer" aria-live={left < 60_000 ? 'assertive' : 'off'} className={cn('ml-auto inline-flex items-center gap-1 rounded-full px-3 py-1 font-display font-bold tabular-nums', left < 120_000 ? 'bg-red-700 text-white' : 'bg-muted')}><MaterialIcon name="timer" className="text-[20px]" /> {mmss(left)}</span>}
         <span className={cn('text-sm text-muted-fg', left == null && 'ml-auto')} aria-live="polite">{submit.isPending && !submit.variables ? 'Saving…' : 'Saved as you go'}</span>

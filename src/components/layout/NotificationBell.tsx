@@ -43,7 +43,7 @@ export function NotificationBell() {
         {unread > 0 && <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-none text-white">{unread > 9 ? '9+' : unread}</span>}
       </button>
       {open && (
-        <div role="dialog" aria-label="Notifications" className="absolute right-0 top-full z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-2xl bg-card p-2 shadow-float">
+        <div role="dialog" aria-label="Notifications" className="absolute right-0 top-full z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] glass rounded-2xl p-2 shadow-float">
           <div className="flex items-center justify-between px-3 py-1.5">
             <span className="font-semibold">Notifications</span>
             {unread > 0 && <button type="button" className="text-xs font-medium text-teal-600 hover:underline" onClick={() => readAll.mutate()}>Mark all read</button>}

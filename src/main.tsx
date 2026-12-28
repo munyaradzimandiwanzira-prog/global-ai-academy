@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
+import type { CSSProperties } from 'react';
 import { AuthProvider } from '@/lib/auth';
 import { applyTheme } from '@/lib/theme';
 import { ApiError } from '@/lib/api';
@@ -36,7 +37,7 @@ createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <AuthProvider>
           <App />
-          <Toaster position="bottom-right" richColors closeButton />
+          <Toaster position="bottom-right" richColors closeButton toastOptions={{ className: 'glass !rounded-2xl' }} style={{ '--normal-bg': 'hsl(var(--card) / 0.74)', '--normal-border': 'hsl(0 0% 100% / 0.5)' } as CSSProperties} />
         </AuthProvider>
       </BrowserRouter>
     </QueryClientProvider>

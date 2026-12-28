@@ -34,7 +34,7 @@ export default function BriefPage() {
       </header>
 
       <div className="container max-w-5xl py-10">
-        <div className="sticky top-16 z-20 -mx-4 mb-6 flex flex-wrap items-center gap-2 border-b border-border bg-bg/95 px-4 py-3 backdrop-blur md:top-[110px]" role="group" aria-label="Show steps for">
+        <div className="glass-thin sticky top-16 z-20 -mx-4 mb-6 flex flex-wrap items-center gap-2 border-b border-border px-4 py-3 md:top-[110px]" role="group" aria-label="Show steps for">
           <span className="mr-1 text-sm text-muted-fg">Steps for</span>
           {AUDIENCES.map((a) => (
             <button key={a} type="button" onClick={() => setWho(a)} aria-pressed={who === a}
