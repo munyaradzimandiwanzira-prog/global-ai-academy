@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { setKidsView, useKidsView } from '../three/capability';
+
+const RoboMaze3D = lazy(() => import('../three/RoboMaze3D'));
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUp, RotateCcw, RotateCw, Repeat, Play, Trash2, Star, ChevronLeft, ChevronRight, Undo2 } from '@/components/icons';
 import { LEVELS, countBlocks, findCell, simulate, starsFor, type Cmd, type Dir, type Node } from './maze-engine';
@@ -82,6 +85,7 @@ export default function RoboMaze() {
   const [message, setMessage] = useState<{ text: string; mood: 'happy' | 'wow' | 'oops' | 'think' }>({ text: level.hint, mood: 'think' });
   const [won, setWon] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>();
+  const [view] = useKidsView();
 
   useEffect(() => {
     clearTimeout(timer.current);
@@ -166,6 +170,13 @@ export default function RoboMaze() {
 
       <div className="grid gap-6 lg:grid-cols-[auto_1fr]">
         <div className="flex flex-col items-center gap-4">
+          {view === '3d' ? (
+          <div className="w-full max-w-[560px] overflow-hidden rounded-3xl border-4 border-ink bg-[#9BC26B]">
+            <Suspense fallback={<div className="aspect-[4/3] w-full animate-pulse bg-[#9BC26B]" />}>
+              <RoboMaze3D props={{ level, levelKey: li, robot, won: won !== null }} onFallback={() => setKidsView('2d', false)} label={`Maze ${level.rows.length} rows by ${cols} columns. The robot is at row ${robot.r + 1}, column ${robot.c + 1}. The mango is at row ${goal.r + 1}, column ${goal.c + 1}.${robot.crashed ? ' The robot bumped into a rock.' : ''}`} />
+            </Suspense>
+          </div>
+          ) : (
           <div className="relative rounded-3xl border-4 border-ink bg-[#9BC26B] p-3 ">
             <div className="relative" style={{ width: cols * cell, height: level.rows.length * cell }}>
               {level.rows.map((row, r) => row.split('').map((ch, c) => (
@@ -184,6 +195,7 @@ export default function RoboMaze() {
               </motion.div>
             </div>
           </div>
+          )}
           <div className="flex w-full max-w-md items-end gap-2">
             <Zuva size={70} mood={message.mood} />
             <div className="flex-1"><SpeechBubble>{message.text}</SpeechBubble></div>

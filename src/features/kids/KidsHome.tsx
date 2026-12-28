@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react';
+import { lazy, Suspense, type ComponentType } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, ArrowLeft, Star, Volume2, VolumeX } from '@/components/icons';
@@ -14,6 +14,10 @@ import { ZuvaCompanion } from '@/features/zuva/ZuvaCompanion';
 import { SUBJECTS, levelsFor, stageLabel, stageRange, subjectsFor } from '@shared/kids-curriculum';
 import { StagePath, StagePicker } from './StagePath';
 import { useKidsStage } from './stage';
+import { setKidsView, useKidsView } from './three/capability';
+import { ViewToggle } from './three/ViewToggle';
+
+const KidsWorld3D = lazy(() => import('./three/KidsWorld3D'));
 
 type Art = ComponentType<{ size?: number; className?: string }>;
 
@@ -36,6 +40,7 @@ export default function KidsHome() {
   const { total, stars } = useKidsStars();
   const { user } = useAuth();
   const [stage] = useKidsStage();
+  const [view] = useKidsView();
   // Stars come from the curriculum's own level keys, so every game counts exactly its levels.
   const starsFor = (id: string) => levelsFor(id).reduce((n, l) => n + (stars[l.key] ?? 0), 0);
 
@@ -44,11 +49,26 @@ export default function KidsHome() {
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-4">
         <Link to="/" className="flex h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold"><ArrowLeft className="h-4 w-4" /> Grown-up site</Link>
         <div className="flex items-center gap-2">
+          <ViewToggle className="hidden sm:flex" />
           <MuteButton />
           <motion.div key={total} initial={{ scale: 1.25 }} animate={{ scale: 1 }} className="flex h-11 items-center gap-2 rounded-full bg-white px-4 font-semibold tabular"><Star className="h-5 w-5 fill-gold text-gold" /> {total} stars</motion.div>
         </div>
       </header>
 
+      {view === '3d' ? (
+        <Suspense fallback={<div className="h-[78vh] min-h-[520px] animate-pulse bg-[#f3c99a]/40" />}>
+          <KidsWorld3D onFallback={() => setKidsView('2d', false)}>
+            <div className="mx-auto flex h-full max-w-6xl flex-col justify-between px-5 pb-28 pt-6">
+              <div className="glass max-w-xl rounded-[28px] p-6 sm:p-8">
+                <h1 className="text-5xl font-extrabold leading-[1.05] sm:text-7xl">Kids Zone</h1>
+                <ChevronStrip className="mt-3 h-4 w-56" />
+                <p className="mt-4 text-[18px] leading-relaxed text-ink/85">Mhoro! I’m Zuva, the little sun robot. {user ? `Welcome back, ${user.name.split(' ')[0]}!` : 'Come on a journey across Zimbabwe with me.'} Every stop is a game, and every level earns stars.</p>
+              </div>
+              <p className="glass flex w-max items-center gap-2 self-center rounded-full px-5 py-2.5 text-[15px] font-bold" aria-hidden="true">Scroll to travel with Zuva <ArrowRight className="rotate-90 text-[18px]" /></p>
+            </div>
+          </KidsWorld3D>
+        </Suspense>
+      ) : (
       <section className="mx-auto grid max-w-6xl items-end gap-x-8 gap-y-6 px-5 pb-10 pt-4 md:grid-cols-[auto_1fr] lg:grid-cols-[auto_1fr_300px]">
         <motion.div initial={{ scale: 0.6, rotate: -12, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 160, damping: 12 }} className="justify-self-center">
           <Zuva size={170} />
@@ -70,6 +90,7 @@ export default function KidsHome() {
           imgClassName="object-[50%_30%]"
         />
       </section>
+      )}
 
       <main className="relative bg-[#D6EBE8] px-5 pb-20 pt-14">
         <svg className="absolute -top-px left-0 h-10 w-full" viewBox="0 0 1440 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0 H1440 V10 Q1080 40 720 18 T0 22 Z" fill="#EEF4F3" /></svg>
@@ -153,7 +174,7 @@ export default function KidsHome() {
           </motion.li>
         </ol>
         <p className="mx-auto mt-14 max-w-2xl text-center text-[15px] text-ink/75"><Link to="/kids/curriculum" className="font-semibold text-[#1F6F6E] underline underline-offset-4">See how every level maps to the Cambridge curriculum</Link>.</p>
-        <p className="mx-auto mt-3 max-w-2xl text-center text-[15px] text-ink/75">For parents and teachers: games need no account. Sign in to save stars across devices. Zuva, the AI helper, never asks children for personal details; with an account it remembers only learning things (like favourite topics), which you can see or delete in Settings. Tap the speaker on any speech bubble to hear it read aloud.</p>
+        <p className="mx-auto mt-3 max-w-2xl text-center text-[15px] text-ink/75">For parents and teachers: games need a free account, set up by a parent or guardian for children, so stars and progress are saved across devices. Games show in 3D on devices that run it smoothly, and in a simpler view on others; switch with the 3D / Simple button. Zuva, the AI helper, never asks children for personal details; with an account it remembers only learning things (like favourite topics), which you can see or delete in Settings. Tap the speaker on any speech bubble to hear it read aloud.</p>
       </main>
       <ZuvaCompanion />
     </div>
