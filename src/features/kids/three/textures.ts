@@ -177,3 +177,40 @@ export const drystone = () => bake('drystone', {
   },
   roughness: () => 0.9,
 });
+
+/** Bark: deep vertical fissures between raised plates, grey-brown with paler ridges. */
+export const bark = () => bake('bark', {
+  size: 256, repeat: 1, bump: 8,
+  height: (u, v) => {
+    const warp = n1.fbm(u * 3, v * 12, 3, 3) * 0.35;
+    const ridge = Math.abs(Math.sin((u * 10 + warp) * Math.PI));        // vertical furrows
+    const plates = n2.fbm(u * 10, v * 30, 3, 10);                       // broken into plates
+    return Math.pow(ridge, 0.6) * 0.65 + plates * 0.35;
+  },
+  colour: (h, u, v) => {
+    const base = mix([72, 58, 46], [150, 132, 112], h);
+    const lichen = n3.fbm(u * 6, v * 6, 3, 6) > 0.68 ? 0.35 : 0;
+    return mix(base, [168, 172, 128], lichen * h);
+  },
+  roughness: (h) => 0.78 + (1 - h) * 0.2,
+});
+
+/** Leaf clusters: many small overlapping leaves, so canopies read as foliage rather than blobs. */
+export const leaves = () => bake('leaves', {
+  size: 256, repeat: 3, bump: 9,
+  height: (u, v) => {
+    // Cellular-ish pattern: the distance to the nearest of a few jittered points per cell, one leaf each.
+    const cells = 14;
+    const cx = u * cells, cy = v * cells;
+    let best = 9;
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+      const ix = Math.floor(cx) + dx, iy = Math.floor(cy) + dy;
+      const px = ix + n1.value(((ix % cells) + cells) % cells * 3.1, ((iy % cells) + cells) % cells * 1.7, 64);
+      const py = iy + n2.value(((ix % cells) + cells) % cells * 1.3, ((iy % cells) + cells) % cells * 2.9, 64);
+      best = Math.min(best, Math.hypot((cx - px) * 1.4, cy - py));
+    }
+    return Math.max(0, 1 - best * 1.25);
+  },
+  colour: (h, u, v) => mix([60, 86, 40], [150, 182, 96], h * 0.8 + n3.value(u * 40, v * 40, 40) * 0.2),
+  roughness: (h) => 0.65 + (1 - h) * 0.3,
+});

@@ -4,8 +4,9 @@
  */
 import * as THREE from 'three';
 import type { Point, World } from '../games/engines/physics';
+import { meadow, mossyGranite, woodland } from './foliage';
 import { Stage3D, damp, type StageContext } from './Stage3D';
-import { M, baobab, basket, boulderGeometry, catapult, instanced, mango, msasaGeometry, terrain } from './models';
+import { M, baobab, basket, boulderGeometry, catapult, instanced, mango, terrain } from './models';
 import { grass, makeNoise, moon as moonTex } from './textures';
 
 export interface LaunchProps { world: World; size: number; angle: number; trails: Point[][]; ball: Point | null; levelKey: number }
@@ -47,18 +48,20 @@ function build(ctx: StageContext, first: LaunchProps) {
     const earth = new THREE.Mesh(new THREE.SphereGeometry(9, 48, 32), new THREE.MeshStandardMaterial({ color: '#3d7fd6', emissive: '#1d4f9e', emissiveIntensity: 0.6, roughness: 0.6 }));
     earth.position.set(FIELD * 0.8, 46, -120);
     scene.add(earth);
-    scene.add(instanced(boulderGeometry(7, 1), M.granite(), Array.from({ length: 40 }, (_, i) => ({ p: new THREE.Vector3(-30 + rnd.value(i, 1) * (FIELD + 60), 0, -12 - rnd.value(1, i) * 40), s: 0.4 + rnd.value(i, i) * 1.6, r: i }))));
+    scene.add(instanced(boulderGeometry(7, 1), mossyGranite(), Array.from({ length: 40 }, (_, i) => ({ p: new THREE.Vector3(-30 + rnd.value(i, 1) * (FIELD + 60), 0, -12 - rnd.value(1, i) * 40), s: 0.4 + rnd.value(i, i) * 1.6, r: i }))));
   } else {
     // Savanna: an instanced msasa woodland behind the field (two meshes, hundreds of trees).
-    const { trunk, crown } = msasaGeometry();
-    const spots = Array.from({ length: 220 }, (_, i) => {
+        const spots = Array.from({ length: 220 }, (_, i) => {
       const x = -40 + rnd.value(i * 1.3, 2) * (FIELD + 90), z = -10 - rnd.value(3, i * 1.9) * 55;
       return { p: new THREE.Vector3(x, 0, z), s: 1.2 + rnd.value(i, 7) * 1.6, r: i * 1.7, tint: new THREE.Color().setHSL(0.24 + rnd.value(i, 9) * 0.08, 0.45, 0.32 + rnd.value(9, i) * 0.12) };
     });
-    scene.add(instanced(trunk, M.bark(), spots));
-    const crowns = instanced(crown, new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), spots);
-    scene.add(crowns);
-    scene.add(instanced(boulderGeometry(3, 1), M.granite(), Array.from({ length: 26 }, (_, i) => ({ p: new THREE.Vector3(-20 + rnd.value(i, 4) * (FIELD + 40), 0.2, -7 - rnd.value(4, i) * 6), s: 0.5 + rnd.value(i, i) * 1.2, r: i }))));
+    scene.add(woodland(spots));
+    // Swaying grass on either side of the throwing line.
+    scene.add(meadow(Array.from({ length: 2600 }, (_, i) => {
+      const side = i % 2 ? 1 : -1;
+      return { p: new THREE.Vector3(-12 + rnd.value(i * 0.7, 61) * (FIELD + 26), 0, side * (4.5 + rnd.value(61, i * 0.9) * 9)), s: 1 + rnd.value(i, 67), r: i, tint: new THREE.Color().setHSL(0.22 + rnd.value(i, 71) * 0.07, 0.55, 0.2 + rnd.value(71, i) * 0.12) };
+    })));
+        scene.add(instanced(boulderGeometry(3, 1), mossyGranite(), Array.from({ length: 26 }, (_, i) => ({ p: new THREE.Vector3(-20 + rnd.value(i, 4) * (FIELD + 40), 0.2, -7 - rnd.value(4, i) * 6), s: 0.5 + rnd.value(i, i) * 1.2, r: i }))));
     const big = baobab(2, 1.4);
     big.position.set(FIELD + 14, 0, -16);
     scene.add(big);

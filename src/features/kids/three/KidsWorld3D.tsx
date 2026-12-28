@@ -8,8 +8,9 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
+import { meadow, mossyGranite, woodland } from './foliage';
 import { Stage3D, damp, type StageContext } from './Stage3D';
-import { M, baobab, balancingRocks, boulderGeometry, conicalTower, instanced, msasaGeometry, terrain, terrainHeight, zuvaRobot } from './models';
+import { M, baobab, balancingRocks, boulderGeometry, conicalTower, instanced, terrain, terrainHeight, zuvaRobot } from './models';
 import { grass, makeNoise, soil } from './textures';
 import { prefersReducedMotion } from './capability';
 
@@ -81,22 +82,30 @@ function build(ctx: StageContext) {
   pond.rotation.x = -Math.PI / 2;
   pond.position.set(POND.x, groundY(POND.x, POND.z) + 0.12, POND.z);
   scene.add(pond);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(POND_R, 0.35, 8, 64).rotateX(Math.PI / 2), M.granite());
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(POND_R, 0.35, 8, 64).rotateX(Math.PI / 2), mossyGranite());
   rim.position.copy(pond.position);
   rim.receiveShadow = true;
   scene.add(rim);
 
   // A msasa woodland: hundreds of trees, two instanced draw calls, autumn reds mixed in (msasa leaves turn red in spring).
-  const { trunk, crown } = msasaGeometry();
-  const trees: { p: THREE.Vector3; s: number; r: number; tint: THREE.Color }[] = [];
+    const trees: { p: THREE.Vector3; s: number; r: number; tint: THREE.Color }[] = [];
   for (let i = 0; i < 900 && trees.length < 520; i++) {
     const x = (rnd.value(i * 1.31, 4) - 0.5) * 220, z = 30 - rnd.value(7, i * 1.77) * 190;
     if (distToRoad(x, z) < 6) continue;
     const red = rnd.value(i, 21) > 0.82;
     trees.push({ p: new THREE.Vector3(x, groundY(x, z) - 0.1, z), s: 1.1 + rnd.value(i, 13) * 1.8, r: i, tint: new THREE.Color().setHSL(red ? 0.01 + rnd.value(i, 3) * 0.04 : 0.25 + rnd.value(3, i) * 0.07, red ? 0.68 : 0.55, red ? 0.36 : 0.22 + rnd.value(i, 5) * 0.1) });
   }
-  scene.add(instanced(trunk, M.bark(), trees));
-  scene.add(instanced(crown, new THREE.MeshStandardMaterial({ roughness: 0.85, flatShading: true }), trees));
+  scene.add(woodland(trees));
+
+  // A meadow of swaying grass along the roadside (thousands of instances, no shadows).
+  const tufts: { p: THREE.Vector3; s: number; r: number; tint: THREE.Color }[] = [];
+  for (let i = 0; i < 9000 && tufts.length < 4200; i++) {
+    const x = (rnd.value(i * 0.71, 41) - 0.5) * 70, z = 32 - rnd.value(43, i * 0.93) * 125;
+    const d = distToRoad(x, z);
+    if (d < 2.8 || d > 16) continue;
+    tufts.push({ p: new THREE.Vector3(x, groundY(x, z), z), s: 0.9 + rnd.value(i, 47) * 1.1, r: i, tint: new THREE.Color().setHSL(0.2 + rnd.value(i, 53) * 0.08, 0.55, 0.2 + rnd.value(53, i) * 0.12) });
+  }
+  scene.add(meadow(tufts));
 
   // Kopjes: piles of granite boulders on the hills (instanced).
   const kopje: { p: THREE.Vector3; s: number; r: number }[] = [];
@@ -105,7 +114,7 @@ function build(ctx: StageContext) {
     if (distToRoad(x, z) < 12) continue;
     for (let j = 0; j < 7; j++) kopje.push({ p: new THREE.Vector3(x + (rnd.value(k, j) - 0.5) * 6, groundY(x, z) + rnd.value(j, k) * 2.5, z + (rnd.value(j, k * 2) - 0.5) * 6), s: 1 + rnd.value(k * j, 2) * 2.2, r: j });
   }
-  scene.add(instanced(boulderGeometry(9, 1), M.granite(), kopje));
+  scene.add(instanced(boulderGeometry(9, 1), mossyGranite(), kopje));
 
   // Landmarks beside the road.
   const landmarks: [THREE.Object3D, number, number, number][] = [

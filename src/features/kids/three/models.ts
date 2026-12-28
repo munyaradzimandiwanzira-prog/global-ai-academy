@@ -4,7 +4,7 @@
  * with emissive parts that the bloom pass turns into a soft glow.
  */
 import * as THREE from 'three';
-import { brushed, drystone, granite, makeNoise, weave, wood } from './textures';
+import { bark as barkTex, brushed, drystone, granite, makeNoise, weave, wood } from './textures';
 
 const noise = makeNoise(42);
 
@@ -43,7 +43,7 @@ const mats = new Map<string, THREE.Material>();
 const mat = <T extends THREE.Material>(key: string, make: () => T): T => (mats.get(key) as T) ?? (mats.set(key, make()), mats.get(key) as T);
 
 export const M = {
-  bark: () => mat('bark', () => { const t = wood(); return new THREE.MeshStandardMaterial({ color: '#8a7766', map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, roughness: 1 }); }),
+  bark: () => mat('bark', () => { const t = barkTex(); return new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, normalScale: new THREE.Vector2(1.4, 1.4), roughnessMap: t.roughnessMap, roughness: 1 }); }),
   leaves: () => mat('leaves', () => new THREE.MeshStandardMaterial({ color: '#4f8a3a', roughness: 0.85, flatShading: true })),
   leavesDry: () => mat('leavesDry', () => new THREE.MeshStandardMaterial({ color: '#b5873a', roughness: 0.85, flatShading: true })),
   granite: () => mat('granite', () => { const t = granite(); return new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, roughness: 1 }); }),

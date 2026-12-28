@@ -4,8 +4,9 @@
  */
 import * as THREE from 'three';
 import type { MazeLevel } from '../games/maze-engine';
+import { mossyGranite, woodland } from './foliage';
 import { Stage3D, damp, type StageContext } from './Stage3D';
-import { M, boulderGeometry, instanced, mango, msasaGeometry, terrain, zuvaRobot } from './models';
+import { M, boulderGeometry, instanced, mango, terrain, zuvaRobot } from './models';
 import { grass, makeNoise, soil } from './textures';
 
 export interface MazeProps { level: MazeLevel; levelKey: number; robot: { r: number; c: number; rot: number; crashed?: boolean }; won: boolean }
@@ -44,21 +45,17 @@ function build(ctx: StageContext, first: MazeProps) {
   }));
   const tile = new THREE.BoxGeometry(0.9, 0.08, 0.9);
   scene.add(instanced(tile, new THREE.MeshStandardMaterial({ roughness: 0.8, map: s.map }), path));
-  if (rocks.length) scene.add(instanced(boulderGeometry(4, 2), M.granite(), rocks));
+  if (rocks.length) scene.add(instanced(boulderGeometry(4, 2), mossyGranite(), rocks));
   if (trees.length) {
-    const { trunk, crown } = msasaGeometry();
-    scene.add(instanced(trunk, M.bark(), trees));
-    scene.add(instanced(crown, M.leaves(), trees));
+        scene.add(woodland(trees));
   }
   // A ring of trees around the board (one more instanced batch).
-  const { trunk: t2, crown: c2 } = msasaGeometry();
-  const ringTrees = Array.from({ length: 70 }, (_, i) => {
+    const ringTrees = Array.from({ length: 70 }, (_, i) => {
     const a = (i / 70) * Math.PI * 2 + rnd.value(i, 1);
     const d = Math.max(R, C) * 0.9 + 3 + rnd.value(1, i) * 14;
     return { p: new THREE.Vector3(Math.cos(a) * d, -0.36, Math.sin(a) * d), s: 0.9 + rnd.value(i, i) * 1.1, r: i };
   });
-  scene.add(instanced(t2, M.bark(), ringTrees));
-  scene.add(instanced(c2, M.leaves(), ringTrees));
+  scene.add(woodland(ringTrees));
 
   // The goal: a mango on a glowing ring.
   let goal = new THREE.Vector3();

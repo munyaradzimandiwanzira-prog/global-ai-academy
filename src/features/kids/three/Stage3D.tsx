@@ -20,6 +20,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { isForced3D, markSlow, prefersReducedMotion } from './capability';
 import { godRaysPass, gradePass, ZIM_GOLDEN, type Grade } from './passes';
+import { WIND } from './foliage';
 
 export interface StageContext {
   scene: THREE.Scene;
@@ -186,6 +187,7 @@ export function Stage3D<P>({ setup, props, className, background = '#cfe8f2', fo
       clock.update(now);
       if (!visible || document.hidden) return;
       const dt = Math.min(clock.getDelta(), 0.05);
+      WIND.time.value = clock.getElapsed();
       handle.update?.(propsRef.current, dt, clock.getElapsed());
       if (bokeh) {
         const f = handle.focus?.();

@@ -7,8 +7,9 @@ import { useRef } from 'react';
 import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import type { Beam, BridgeLevel, Node } from '../games/engines/bridge';
+import { mossyGranite, woodland } from './foliage';
 import { Stage3D, damp, type StageContext } from './Stage3D';
-import { M, boulderGeometry, instanced, msasaGeometry, terrain, truck } from './models';
+import { M, boulderGeometry, instanced, terrain, truck } from './models';
 import { grass, makeNoise, soil } from './textures';
 
 export interface BridgeProps { L: BridgeLevel; levelKey: number; nodes: Node[]; beams: Beam[]; sel: number | null; wobbly: number[]; state: 'build' | 'driving' | 'sag' }
@@ -62,14 +63,12 @@ function build(ctx: StageContext, first: BridgeProps) {
     scene.add(pier);
   }
   // Boulders by the water and trees on both banks: instanced.
-  scene.add(instanced(boulderGeometry(5, 1), M.granite(), Array.from({ length: 18 }, (_, i) => ({ p: new THREE.Vector3(rnd.value(i, 1) < 0.5 ? -0.3 - rnd.value(2, i) * 2 : L.gap + 0.3 + rnd.value(2, i) * 2, -3.4, -6 + rnd.value(i, 3) * 12), s: 0.25 + rnd.value(i, i) * 0.5, r: i }))));
-  const { trunk, crown } = msasaGeometry();
-  const trees = Array.from({ length: 50 }, (_, i) => {
+  scene.add(instanced(boulderGeometry(5, 1), mossyGranite(), Array.from({ length: 18 }, (_, i) => ({ p: new THREE.Vector3(rnd.value(i, 1) < 0.5 ? -0.3 - rnd.value(2, i) * 2 : L.gap + 0.3 + rnd.value(2, i) * 2, -3.4, -6 + rnd.value(i, 3) * 12), s: 0.25 + rnd.value(i, i) * 0.5, r: i }))));
+    const trees = Array.from({ length: 50 }, (_, i) => {
     const left = i % 2 === 0;
     return { p: new THREE.Vector3(left ? -2 - rnd.value(i, 5) * 11 : L.gap + 2 + rnd.value(i, 5) * 11, 0, -3 - rnd.value(5, i) * 9), s: 0.9 + rnd.value(i, 8) * 0.9, r: i };
   });
-  scene.add(instanced(trunk, M.bark(), trees));
-  scene.add(instanced(crown, M.leaves(), trees));
+  scene.add(woodland(trees));
 
   // Joints: a sphere per node on the front truss (these are what you tap), mirrored at the back.
   const jointGeo = new THREE.SphereGeometry(0.17, 24, 16);
