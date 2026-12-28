@@ -277,7 +277,7 @@ export const CAREERS: Career[] = [
     zimbabwe: 'Moving local systems to the cloud — with failover for power and connectivity issues — is a top priority for many organisations.',
     stages: [
       { level: 'Entry level', focus: 'Tools', trackIds: ['terminal', 'git', 'python', 'networking'], project: 'Automate backups with a shell script.' },
-      { level: 'Intermediate', focus: 'Delivery', trackIds: ['deployment', 'backend', 'security'], project: 'A CI pipeline that tests and deploys a web app.' },
+      { level: 'Intermediate', focus: 'Delivery', trackIds: ['deployment', 'terraform', 'backend', 'security'], project: 'A CI pipeline that tests and deploys a web app onto infrastructure built with Terraform.' },
       { level: 'Advanced', focus: 'AI infrastructure', trackIds: ['mlops'], project: 'Deploy and monitor an ML model service.' },
     ],
     next: ['platform-ai-engineer'],
