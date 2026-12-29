@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { setKidsView, useKidsView } from '../three/capability';
+
+const Bridge3D = lazy(() => import('../three/Bridge3D'));
 import { motion } from 'framer-motion';
 import { useKidsStars } from '../kidsStore';
 import { Zuva, SpeechBubble } from '../Zuva';
@@ -31,6 +34,7 @@ export default function BridgeBuilder() {
   const [tests, setTests] = useState(0);
   const [won, setWon] = useState<number | null>(null);
   const cost = bridgeCost(nodes, beams, 100);
+  const [view] = useKidsView();
 
   useEffect(() => {
     setBeams([]); setSel(null); setMsg(L.brief); setState('build'); setWobbly([]); setTests(0); setWon(null);
@@ -82,6 +86,21 @@ export default function BridgeBuilder() {
         <Zuva size={64} mood={won ? 'wow' : state === 'sag' ? 'oops' : 'happy'} />
         <div className="flex-1"><SpeechBubble>{msg}</SpeechBubble></div>
       </div>
+      {view === '3d' ? (
+        <div className="overflow-hidden rounded-[24px] border-4 border-ink bg-[#E7F3F1]">
+          <Suspense fallback={<div className="aspect-[16/9] w-full animate-pulse bg-[#E7F3F1]" />}>
+            <div role="img" aria-label={`Bridge over a ${L.gap} metre river with ${beams.length} beams. Tap two joints to add a beam.`}>
+              <Bridge3D props={{ L, levelKey: li, nodes, beams, sel, wobbly, state }} onTapNode={tapNode} onFallback={() => setKidsView('2d', false)} />
+            </div>
+          </Suspense>
+          {/* The same joints as real buttons, for keyboards and screen readers. Hidden until a
+              keyboard user tabs into them, then shown so they can see what they're choosing. */}
+          <div className="joint-list sr-only focus-within:not-sr-only focus-within:flex focus-within:flex-wrap focus-within:gap-2 focus-within:border-t-4 focus-within:border-ink focus-within:bg-white focus-within:p-3">
+            <p className="w-full text-sm font-bold">Joints: choose one, then another, to add or remove a beam.</p>
+            {nodes.map((n) => <button key={n.id} type="button" onClick={() => tapNode(n.id)} aria-pressed={sel === n.id} className="rounded-full border-2 border-ink px-3 py-1 text-sm font-semibold aria-pressed:bg-gold">{`Joint at ${n.x} metres, height ${n.y}${n.anchor ? ', fixed' : ''}${wobbly.includes(n.id) ? ', wobbling' : ''}`}</button>)}
+          </div>
+        </div>
+      ) : (
       <div tabIndex={0} className="overflow-x-auto rounded-[24px] border-4 border-ink bg-[#E7F3F1]">
         <svg viewBox={`0 0 ${W} 330`} className="block w-full min-w-[560px]" role="img" aria-label={`Bridge over a ${L.gap} metre river with ${beams.length} beams.`}>
           <path d={`M0 ${Y(0)} H${X(0)} V330 H0 Z M${X(L.gap)} ${Y(0)} H${W} V330 H${X(L.gap)} Z`} fill="#B88A2E" stroke="#142B52" strokeWidth="3" />
@@ -113,6 +132,7 @@ export default function BridgeBuilder() {
           )}
         </svg>
       </div>
+      )}
       <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
         <span className="rounded-full bg-white px-4 py-2 text-lg font-bold tabular">Cost ${cost} / ${L.budget}</span>
         <span className="rounded-full bg-white px-4 py-2 text-lg font-bold tabular">{beams.length} beams</span>

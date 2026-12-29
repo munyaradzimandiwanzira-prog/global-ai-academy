@@ -7,6 +7,10 @@ import { Spinner } from '@/components/ui';
 import { ZuvaCompanion } from '@/features/zuva/ZuvaCompanion';
 import { emitCoach, GENERIC_COACHING } from './coach';
 import { LearnPanel } from './LearnPanel';
+import { ViewToggle } from './three/ViewToggle';
+
+/** Games that have a 3D view (the others are 2D only). */
+const HAS_3D = new Set(['launch', 'maze', 'bridge']);
 
 const GAMES = {
   maze: lazy(() => import('./games/RoboMaze')),
@@ -43,11 +47,13 @@ export default function KidsGame() {
         <Link to="/kids" className="flex h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold"><ArrowLeft className="h-4 w-4" /> All games</Link>
         <h1 className="flex items-center gap-2 text-xl font-bold sm:text-2xl"><meta.art size={40} />{meta.title}</h1>
         <div className="flex items-center gap-2">
+          {HAS_3D.has(game) && <ViewToggle className="hidden sm:flex" />}
           <MuteButton className="hidden sm:flex" />
           <div className="flex h-11 items-center gap-1.5 rounded-full bg-white px-3 text-sm font-semibold tabular"><Star className="h-4 w-4 fill-gold text-gold" /> {total}</div>
         </div>
       </header>
       <main className="px-4 pb-12 pt-2">
+        {HAS_3D.has(game) && <div className="mb-3 flex justify-center sm:hidden"><ViewToggle /></div>}
         <Suspense fallback={<div className="flex justify-center py-20"><Spinner label="Loading game…" /></div>}>
           <Game />
         </Suspense>

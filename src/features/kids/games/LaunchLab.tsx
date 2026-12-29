@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { setKidsView, useKidsView } from '../three/capability';
+
+const LaunchLab3D = lazy(() => import('../three/LaunchLab3D'));
 import { useKidsStars } from '../kidsStore';
 import { Zuva, SpeechBubble } from '../Zuva';
 import { useCoach } from '../coach';
@@ -61,6 +64,7 @@ export default function LaunchLab() {
   const [message, setMessage] = useState(L.intro);
   const [won, setWon] = useState<number | null>(null);
   const raf = useRef(0);
+  const [view] = useKidsView();
 
   const sx = W / L.size;
   const sy = sx;
@@ -121,6 +125,13 @@ export default function LaunchLab() {
       </div>
 
       <div className="overflow-hidden rounded-[24px] border-4 border-ink bg-white">
+        {view === '3d' ? (
+          <Suspense fallback={<div className="aspect-[16/8] w-full animate-pulse bg-[#E7F3F1]" />}>
+            <div role="img" aria-label={`Field ${L.size} metres wide. Basket from ${t.x1} to ${t.x2} metres${t.y ? `, ${t.y} metres up` : ''}.${L.world.wind ? ' The wind blows towards you.' : ''}`}>
+              <LaunchLab3D props={{ world: L.world, size: L.size, angle, trails, ball, levelKey: li }} onFallback={() => setKidsView('2d', false)} />
+            </div>
+          </Suspense>
+        ) : (
         <svg viewBox={`0 0 ${W + 60} ${H}`} className="block w-full" role="img" aria-label={`Field ${L.size} metres wide. Basket from ${t.x1} to ${t.x2} metres${t.y ? `, ${t.y} metres up` : ''}.`}>
           <rect width={W + 60} height={H} fill={L.world.g < 5 ? '#1F2A44' : '#E7F3F1'} />
           {L.world.g < 5 && Array.from({ length: 40 }, (_, i) => <circle key={i} cx={(i * 97) % (W + 60)} cy={(i * 53) % 200} r="1.4" fill="#fff" opacity=".7" />)}
@@ -144,6 +155,7 @@ export default function LaunchLab() {
           <circle cx="40" cy={GROUND} r="12" fill="#142B52" />
           {ball && <circle cx={px(ball)} cy={py(ball)} r="9" fill="#F7C35C" stroke="#142B52" strokeWidth="3" />}
         </svg>
+        )}
       </div>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
