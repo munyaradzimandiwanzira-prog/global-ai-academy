@@ -77,6 +77,10 @@ function loadLanguage(lang: RunLanguage | string): Promise<Extension[]> {
       case 'go': return [StreamLanguage.define((await import('@codemirror/legacy-modes/mode/go')).go)];
       case 'bash': return [StreamLanguage.define((await import('@codemirror/legacy-modes/mode/shell')).shell)];
       case 'cypher': return [StreamLanguage.define((await import('@codemirror/legacy-modes/mode/cypher')).cypher)];
+      case 'hcl':
+      case 'terraform': return [StreamLanguage.define((await import('./hcl-mode')).hcl)];
+      case 'yaml': return [StreamLanguage.define((await import('@codemirror/legacy-modes/mode/yaml')).yaml)];
+      case 'dockerfile': return [StreamLanguage.define((await import('@codemirror/legacy-modes/mode/dockerfile')).dockerFile)];
       default: return [];
     }
   };
