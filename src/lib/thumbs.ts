@@ -61,6 +61,7 @@ export const THUMBS: Record<string, { label: string; glyph: Glyph }> = {
   mcp: { label: 'MCP', glyph: 'plug' },
   // cloud, tools, hardware
   deployment: { label: 'DevOps', glyph: 'rocket' },
+  terraform: { label: 'Terraform', glyph: 'layers' },
   networking: { label: 'Networking', glyph: 'globe' },
   security: { label: 'Cybersecurity', glyph: 'key' },
   git: { label: 'Git & GitHub', glyph: 'branch' },

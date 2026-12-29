@@ -5,6 +5,44 @@ and the tests are correct. These are never shipped to the browser.
 """
 
 SOLUTIONS = {
+    'py-strings-receipt-line': "def receipt_line(item, qty, price):\n    return f'{item:<16}{qty:>3}{qty * price:>10.2f}'",
+    'py-nested-city-average': "def city_averages(learners):\n    groups = {}\n    for l in learners:\n        groups.setdefault(l['city'], []).append(l['score'])\n    return {c: round(sum(v) / len(v), 1) for c, v in groups.items()}\n\ndef best_city(learners):\n    avgs = city_averages(learners)\n    return min(avgs, key=lambda c: (-avgs[c], c))",
+    'py-csv-subject-report': "import csv, io\n\ndef subject_report(csv_text):\n    groups = {}\n    for r in csv.DictReader(io.StringIO(csv_text)):\n        groups.setdefault(r['subject'], []).append((r['name'], int(r['mark'])))\n    out = {}\n    for subj, rows in groups.items():\n        marks = [m for _, m in rows]\n        out[subj] = {'count': len(rows), 'average': round(sum(marks) / len(marks), 1), 'top': max(rows, key=lambda x: x[1])[0]}\n    return out",
+    'py-dataclass-invoice': 'from dataclasses import dataclass, field\n\n@dataclass\nclass Item:\n    name: str\n    price: float\n    qty: int = 1\n\n@dataclass\nclass Invoice:\n    customer: str\n    items: list = field(default_factory=list)\n\n    def add(self, item):\n        self.items.append(item)\n\n    def total(self):\n        return round(sum(i.price * i.qty for i in self.items), 2)',
+    'py-collections-top-words': "from collections import Counter\n\ndef top_words(text, n):\n    words = [w.strip('.,!?').lower() for w in text.split()]\n    return Counter(w for w in words if w).most_common(n)",
+    'py-regex-order-ids': "import re\n\ndef order_ids(text):\n    return [int(m) for m in re.findall(r'\\bORD-(\\d{5})(?!\\d)', text)]",
+    'py-sqlite-top-per-city': "import sqlite3\n\ndef top_per_city(rows):\n    con = sqlite3.connect(':memory:')\n    con.execute('CREATE TABLE l (name TEXT, city TEXT, score INTEGER)')\n    con.executemany('INSERT INTO l VALUES (?, ?, ?)', rows)\n    q = 'SELECT city, name, score FROM l AS a WHERE score = (SELECT MAX(score) FROM l AS b WHERE b.city = a.city) ORDER BY city'\n    return [tuple(r) for r in con.execute(q)]",
+    'py-project-grade-bands': "def grade_counts(marks):\n    out = {'A': 0, 'B': 0, 'C': 0, 'D': 0, 'U': 0}\n    for m in marks:\n        g = 'A' if m >= 75 else 'B' if m >= 65 else 'C' if m >= 50 else 'D' if m >= 40 else 'U'\n        out[g] += 1\n    return out",
+    "tf-dependency-order": (
+        "def apply_order(deps):\n"
+        "    remaining = {k: set(v) for k, v in deps.items()}\n"
+        "    order = []\n"
+        "    while remaining:\n"
+        "        ready = sorted(k for k, v in remaining.items() if not (v - set(order)))\n"
+        "        if not ready:\n"
+        "            raise ValueError('cycle')\n"
+        "        order.extend(ready)\n"
+        "        for k in ready:\n"
+        "            del remaining[k]\n"
+        "    return order"
+    ),
+    "tf-variable-precedence": (
+        "def resolve(name, default=None, env=None, tfvars=None, auto_tfvars=None, cli=None):\n"
+        "    found, value = default is not None, default\n"
+        "    if env and f'TF_VAR_{name}' in env:\n"
+        "        found, value = True, env[f'TF_VAR_{name}']\n"
+        "    if tfvars and name in tfvars:\n"
+        "        found, value = True, tfvars[name]\n"
+        "    for fname in sorted(auto_tfvars or {}):\n"
+        "        if name in auto_tfvars[fname]:\n"
+        "            found, value = True, auto_tfvars[fname][name]\n"
+        "    for k, v in cli or []:\n"
+        "        if k == name:\n"
+        "            found, value = True, v\n"
+        "    if not found:\n"
+        "        raise ValueError(f'no value for {name}')\n"
+        "    return value"
+    ),
     "cuda-launch-config": "def launch_config(n, threads_per_block):\n    blocks = (n + threads_per_block - 1) // threads_per_block\n    return blocks, blocks * threads_per_block - n",
     "cuda-tile-reads": "def global_reads(N, tile):\n    naive = 2 * N ** 3\n    tiled = (N // tile) ** 2 * (N // tile) * 2 * tile * tile\n    return naive, tiled, naive // tiled",
     "cuda-tree-reduce": "def block_reduce(values):\n    s = list(values)\n    stride, steps = len(s) // 2, 0\n    while stride > 0:\n        for tid in range(stride):\n            s[tid] += s[tid + stride]\n        stride //= 2\n        steps += 1\n    return s[0], steps",
